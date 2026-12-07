@@ -49,6 +49,12 @@ ACT_VERBR_KW_170        = 0.0
 ACT_GELVR_KW_270        = 0.0
 VERBR_GAS_2421          = 0.0
 timestamp               = 'x'
+
+# Gas used per day above this value (m3) is seen as a meter error or a meter replacement,
+# the start value for the day is then reset. Was 10, but 10 m3 or more is a normal amount on
+# a cold winter day and that value reset the daily gas consumption to nearly zero.
+MAX_GAS_M3_PER_DAY      = 50
+GAS_NEGATIVE_WARNED_DAY = ''   # day for which the negative gas warning is already logged.
 timestamp_min_one       = ''
 p1_water                = None # object to process P1 telegram water data.
 
@@ -275,6 +281,8 @@ def Main():
 # WORK 
 
 def updateGas():
+
+    global GAS_NEGATIVE_WARNED_DAY
     
     #flog.setLevel( logger.logging.DEBUG )  
 
@@ -344,7 +352,7 @@ def updateGas():
     # find max value for today
     try:
 
-        sqlstr = "select verbr_GAS_2421, timestamp from " + const.DB_HISTORIE_MIN_TAB + " where substr(timestamp,1,10) = '" + timestamp_dag + "' ORDER BY TIMESTAMP desc limit 1"
+        sqlstr = "select verbr_GAS_2421, timestamp from " + const.DB_HISTORIE_MIN_TAB + " where substr(timestamp,1,10) = '" + timestamp_dag + "' and verbr_GAS_2421 > 0 ORDER BY TIMESTAMP desc limit 1"
         """
         sqlstr = "select verbr_GAS_2421 from "+const.DB_HISTORIE_MIN_TAB+\
         " where timestamp = (select max(timestamp) from "+const.DB_HISTORIE_MIN_TAB+\
@@ -370,12 +378,15 @@ def updateGas():
     VERBR_GAS_X = max_gas_value - min_gas_value
     flog.debug(inspect.stack()[0][3] + ": min_gas_value=" + str(min_gas_value) + " max_gas_value=" + str(max_gas_value) + " VERBR_GAS_X=" + str(VERBR_GAS_X) )
     
-    # failsafe verbruik kan nooit negatief zijn
+    # failsafe verbruik kan nooit negatief zijn, the value already stored for today is kept.
     if VERBR_GAS_X  < 0:
-        VERBR_GAS_X  = 0
+        if GAS_NEGATIVE_WARNED_DAY != timestamp_dag: # once a day, this is checked every minute.
+            GAS_NEGATIVE_WARNED_DAY = timestamp_dag
+            flog.warning( inspect.stack()[0][3] + ": negatieve hoeveelheid gas (" + str(VERBR_GAS_X) + ") waarde niet verwerkt" )
+        return
     
     # check if there is suspicious m3 of gas used and ignore the value is exceeded. 
-    if VERBR_GAS_X > 10: # using more than 20 m3 in a day is not realistic, average 10 m3 a day.
+    if VERBR_GAS_X > MAX_GAS_M3_PER_DAY: # more gas than this in one day is not realistic.
         flog.warning( inspect.stack()[0][3] + ": verbruikte hoeveelheid gas is verdacht (" + str(VERBR_GAS_X) + ") waarde niet verwerkt")
          # update day GAS record
         try:
@@ -459,7 +470,7 @@ def updateGas():
         hour_timestamp = timestamp_dag+" "+'{:02d}'.format(t)
         #flog.debug(inspect.stack()[0][3]+": uur verwerking voor = "+str(hour_timestamp));
         try:
-            sqlstr = "select timestamp, verbr_gas_2421 from e_history_min where timestamp = (select max(timestamp) from e_history_min where substr(timestamp,1,13) = '"+hour_timestamp+"')" 
+            sqlstr = "select timestamp, verbr_gas_2421 from e_history_min where timestamp = (select max(timestamp) from e_history_min where substr(timestamp,1,13) = '"+hour_timestamp+"' and verbr_gas_2421 > 0)" 
             sqlstr = " ".join(sqlstr.split())
             flog.debug(inspect.stack()[0][3]+": sql(6)="+sqlstr)
             rec = e_db_history_min.select_rec(sqlstr)

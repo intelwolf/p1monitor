@@ -76,6 +76,18 @@ MAX_429_RETRIES           = 3
 UNIT_TO_WH = { 'WH': 1.0, 'KWH': 1000.0, 'MWH': 1000000.0 }
 
 
+def count_requests( start_date, end_date, time_unit ):
+    """Number of API calls (credits) get_energy() needs for ONE site, used for dry runs.
+    Approximate, it can be one call off at the edges."""
+    resolution = RESOLUTION_MAP[time_unit]
+    start = datetime.datetime.strptime( start_date[:10], '%Y-%m-%d' )
+    end   = datetime.datetime.strptime( end_date[:10],   '%Y-%m-%d' ) + datetime.timedelta( days=1 )
+    span  = end - start
+    if span <= datetime.timedelta( 0 ):
+        return 0
+    return -( -span // MAX_WINDOW[resolution] ) # ceiling
+
+
 class SolaredgeAuthError( Exception ):
     pass
 
@@ -260,9 +272,8 @@ class Solaredge:
         for site_id in site_id_list:
             tz = self._site_tz( site_id )
 
-            # V1 dates were inclusive, so end_date is the whole last day.
-            start_local = datetime.datetime.strptime( start_date[:10], '%Y-%m-%d' ).replace( tzinfo=tz )
-            end_local   = ( datetime.datetime.strptime( end_date[:10], '%Y-%m-%d' ) + datetime.timedelta( days=1 ) ).replace( tzinfo=tz )
+            start_local = self._parse_boundary( start_date, tz, is_end=False )
+            end_local   = self._parse_boundary( end_date,   tz, is_end=True )
 
             # no use to ask for the future, saves credits.
             now_local = datetime.datetime.now( tz )
@@ -303,6 +314,19 @@ class Solaredge:
             site_list.append( { 'siteId': int( site_id ), 'unit': 'Wh', 'energyValues': { 'values': values } } )
 
         return { 'sitesEnergy': { 'count': len( site_list ), 'siteEnergyList': site_list } }
+
+
+    @staticmethod
+    def _parse_boundary( value, tz, is_end ):
+        # 'YYYY-MM-DD HH:MM' is an exact moment in the local time of the site.
+        # 'YYYY-MM-DD' is a whole day like in V1: the end date includes that whole day.
+        value = str( value ).strip()
+        if len( value ) > 10:
+            return datetime.datetime.strptime( value[:16], '%Y-%m-%d %H:%M' ).replace( tzinfo=tz )
+        day = datetime.datetime.strptime( value[:10], '%Y-%m-%d' )
+        if is_end:
+            day += datetime.timedelta( days=1 )
+        return day.replace( tzinfo=tz )
 
 
     @staticmethod
