@@ -53,6 +53,12 @@ def Main( argv ):
         required=False, 
         action="store_true",
         help="lees alle SolarEdge kWh waarden in en overschrijf de database." )
+    parser.add_argument( '-rd',  '--reloaddays',
+        required=False, type=int, default=None, metavar='N',
+        help="SolarEdge API V2: beperk het herladen van 15 minuten, uur en dag data tot de laatste N dagen (bespaart API credits).")
+    parser.add_argument( '-dr',  '--dryrun',
+        required=False, action="store_true",
+        help="SolarEdge API V2: toon alleen het aantal API calls (credits) dat --reloadsites nodig heeft, er wordt niets opgehaald.")
     parser.add_argument( '-ddb',  '--deletedb',
         required=False,
         action="store_true",
@@ -63,6 +69,8 @@ def Main( argv ):
         help="Wis alle data en configuratie (fabrieks instelling)." )
 
     args = parser.parse_args()
+    if args.reloaddays is not None and args.reloaddays < 1:
+        parser.error( '--reloaddays moet minimaal 1 zijn.' )
 
     ###################################
     # init stuff                      #
@@ -290,6 +298,46 @@ def Main( argv ):
         ############################################################
 
 
+        ############################################################
+        # SolarEdge API V2: every call costs one credit and the    #
+        # time window per call is small (15 min = 12 hours, hour = #
+        # 24 hours). P1 Monitor deletes 15 minute data older than  #
+        # 31 days and hour data older than 1096 days anyway, so    #
+        # never ask for that. --reloaddays N limits it further.    #
+        # Day, month and year data are cheap and always complete,  #
+        # unless --reloaddays is used for the day data.            #
+        ############################################################
+        def limit_start( days ):
+            if days is None:
+                return start_date
+            limit = ( datetime.datetime.strptime( end_date, "%Y-%m-%d" ) - datetime.timedelta( days=days ) ).strftime('%Y-%m-%d')
+            return max( start_date, limit )
+
+        day_start    = limit_start( args.reloaddays )
+        hour_start   = limit_start( min( args.reloaddays, 1096 ) if args.reloaddays else 1096 )
+        minute_start = limit_start( min( args.reloaddays, 31   ) if args.reloaddays else 31   )
+
+        def count_calls( first_date, unit, period=None ):
+            if period is None:
+                return solaredge_lib.count_requests( first_date, end_date, unit )
+            return sum( solaredge_lib.count_requests( a, b, unit ) for a, b in
+                datetime_delta_lib.create_date_list( first_date, end_date, period=period, range=1, repeatdate=True ) )
+
+        calls_per_site = {
+            'jaar'          : count_calls( start_date,   solaredge_lib.API_YEAR ),
+            'maand'         : count_calls( start_date,   solaredge_lib.API_MONTH ),
+            'dag'           : count_calls( day_start,    solaredge_lib.API_DAY,    'y' ),
+            'uur'           : count_calls( hour_start,   solaredge_lib.API_HOUR,   'm' ),
+            '15 minuten'    : count_calls( minute_start, solaredge_lib.API_MINUTE, 'm' ),
+        }
+        total_calls = ( sum( calls_per_site.values() ) + 1 ) * len( api_query_list_of_ids ) # +1 site details call.
+        estimate_text = "geschatte API calls (credits) voor herladen: " + str( total_calls ) + " voor " + \
+            str( len( api_query_list_of_ids ) ) + " site(s), per site " + str( calls_per_site ) + \
+            ", duur ongeveer " + str( round( total_calls * solaredge_lib.MIN_SECONDS_BETWEEN_CALLS / 60 ) ) + " minuten."
+        flog.info( inspect.stack()[0][3] + ": " + estimate_text )
+        if args.dryrun == True:
+            sys.exit( 0 )
+
         flog.info( inspect.stack()[0][3] + ": herladen van site ID's " + str( api_query_list_of_ids ) +\
         " gestart voor periode van " + start_date + " tot " + end_date )
 
@@ -491,7 +539,7 @@ def Main( argv ):
         # limit range to dates that exceed the rentention period.
         # delete_limited_date = ( datetime.strptime(end_date,"%Y-%m-%d") - datetime.timedelta(days=1096) ).strftime('%Y-%m-%d')
         try:
-            date_list = datetime_delta_lib.create_date_list( start_date, end_date, period = 'y', range=1, repeatdate=True )
+            date_list = datetime_delta_lib.create_date_list( day_start, end_date, period = 'y', range=1, repeatdate=True )
 
             for date_set in date_list:
                 #print("####################", date_set[0], date_set[1] )
@@ -615,7 +663,7 @@ def Main( argv ):
         # limit range to dates that exceed the rentention period.
         # delete_limited_date = ( datetime.strptime(end_date,"%Y-%m-%d") - datetime.timedelta(days=1096) ).strftime('%Y-%m-%d')
         try:
-            date_list = datetime_delta_lib.create_date_list( start_date, end_date, period = 'm', range=1, repeatdate=True )
+            date_list = datetime_delta_lib.create_date_list( hour_start, end_date, period = 'm', range=1, repeatdate=True )
 
             for date_set in date_list:
                 #print("####################", date_set[0], date_set[1] )
@@ -736,7 +784,7 @@ def Main( argv ):
         # delete_limited_date = ( datetime.strptime(end_date,"%Y-%m-%d") - datetime.timedelta(days=1096) ).strftime('%Y-%m-%d')
         try:
 
-            date_list = datetime_delta_lib.create_date_list( start_date, end_date, period = 'm', range=1, repeatdate=True )
+            date_list = datetime_delta_lib.create_date_list( minute_start, end_date, period = 'm', range=1, repeatdate=True )
 
             for date_set in date_list:
                 #print("####################", date_set[0], date_set[1] )

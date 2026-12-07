@@ -29,11 +29,113 @@ power_production_solar_db   = sqldb.powerProductionSolarDB()
 LOOP_TIMEOUT_IN_SEC         = 1 #30
 
 # SolarEdge Monitoring API V2: every API call costs one credit and plans have a
-# monthly credit quota (Free tier: 2000 credits/month, 10 calls/minute). One full
-# cycle (15 min, hour, day, month and year data) is roughly 10 to 15 calls per site
-# because V2 limits the time window per call. A poll interval of 15 minutes will
-# use up the Free tier within a few days. Raise this value if you hit HTTP 429.
-POLL_INTERVAL_MINUTES       = 60
+# monthly credit quota (Free tier: 2000 credits/month, 10 calls/minute). V2 limits the
+# time window per call: 12 hours of 15 minute data, 24 hours of hour data.
+#
+# LEAN_MODE = True (default), about 36 credits a day per site, roughly 1100 a month:
+#   every poll   15 minute data of the last 11.5 hours (1 call), the hour records are
+#                added up from those 15 minute records in the database (0 calls) and the
+#                day data of yesterday and today is read (1 call).
+#   once a day   at the last poll (21:50) also the month and year data (2 calls), and at
+#                the first poll after the program started.
+#   after a stop the 15 minute window is extended back to the last record in the database,
+#                at most LEAN_MAX_BACKFILL_HOURS, so there are no gaps.
+#   Credits per month per site, measured in a simulation (day data at every poll):
+#   smart updates on : 120 min = 600, 90 min = 780, 60 min = 1080 (default), 45 min = 1380,
+#                      30 min = 2040. With DAY_EVERY_N_POLLS = 2: 45 min = 1080, 30 min = 1560.
+#   smart updates off: the program polls day and night, 120 min = 780, 60 min = 1500.
+#
+# LEAN_MODE = False, all five resolutions are read from the API at every poll, 8 to 9
+#   calls per poll. Credits per month per site with smart updates on (P1Monitor default,
+#   no polling from 22:00 to 06:00, with the final poll below) / with smart updates off:
+#   60 min = 4600 / 6500, 120 min = 2400 / 3200, 240 min = 1300 / 1600, 360 min = 1050 / 1100.
+#
+# Every (re)start of this program polls once at once. Restart after changing a value.
+LEAN_MODE                   = True
+POLL_INTERVAL_MINUTES       = 60 if LEAN_MODE else 240
+
+# LEAN_MODE: time window of the 15 minute data of every poll, one call. Keep this below 12
+# hours, because the window is rounded down to a whole 15 minutes.
+LEAN_MINUTE_WINDOW_MINUTES  = 690
+LEAN_MAX_BACKFILL_HOURS     = 48
+
+# LEAN_MODE: read the day data (yesterday and today) at every N-th poll, 1 is every poll.
+DAY_EVERY_N_POLLS           = 1
+
+# P1Monitor smart updates (switch on the SolarEdge web page) do not poll outside these
+# hours, local time of this machine: 6 means from 06:00, 21 means until 21:59.
+SMART_FIRST_HOUR            = 6
+SMART_LAST_HOUR             = 21
+
+# With smart updates on, make one more poll in the last time slot of the day (at xx:50 of
+# SMART_LAST_HOUR) so the day total is complete, because the poll interval alone can leave
+# the last hours of sun unpolled until the next morning. Costs 8 to 9 credits a day, about
+# 270 a month. Set to False to save those credits.
+SMART_FINAL_POLL            = True
+
+
+def smart_window_open( now ):
+    """True when smart updates allow polling at this time of the day."""
+    return SMART_FIRST_HOUR <= now.hour <= SMART_LAST_HOUR
+
+
+def poll_due( now, last_poll_time, smart_on ):
+    """True when this time slot has to poll the SolarEdge API.
+    now is a datetime, last_poll_time a timestamp, smart_on the smart updates switch."""
+    if ( now.timestamp() - last_poll_time ) >= ( POLL_INTERVAL_MINUTES * 60 ) - 60:
+        return True
+    if smart_on and SMART_FINAL_POLL:
+        final_slot_start = now.replace( hour=SMART_LAST_HOUR, minute=50, second=0, microsecond=0 )
+        if now >= final_slot_start and last_poll_time < final_slot_start.timestamp():
+            return True
+    return False
+
+
+def full_poll_due( now, smart_on, last_full_poll_date ):
+    """LEAN_MODE: True for the last poll of the day, month and year data are read at that poll.
+    That is the final poll of the smart update window, or else the poll after which the next one
+    falls after the end of the day (or of the smart update window)."""
+    if last_full_poll_date == now.date():
+        return False
+    if smart_on and SMART_FINAL_POLL:
+        return now.hour == SMART_LAST_HOUR and now.minute >= 50
+    following = now + datetime.timedelta( minutes=POLL_INTERVAL_MINUTES )
+    if following.date() != now.date():
+        return True
+    return smart_on and following.hour > SMART_LAST_HOUR
+
+
+def lean_minute_window( now, meta_data ):
+    """LEAN_MODE: [start, end] as 'YYYY-MM-DD HH:MM' of the 15 minute data to read. Normally the last
+    LEAN_MINUTE_WINDOW_MINUTES, back to one hour before the newest record in the database after a stop."""
+    start = now - datetime.timedelta( minutes=LEAN_MINUTE_WINDOW_MINUTES )
+    last  = [ item.get( 'LAST_MINUTE_TS' ) for item in meta_data ]
+    if len( last ) > 0 and all( last ):
+        oldest_newest = datetime.datetime.strptime( min( last )[0:16], '%Y-%m-%d %H:%M' )
+        start = min( start, oldest_newest - datetime.timedelta( hours=1 ) ) # SolarEdge can add values late.
+    elif len( last ) > 0:
+        start = now - datetime.timedelta( hours=24 )                         # a site without data yet.
+    start = max( start, now - datetime.timedelta( hours=LEAN_MAX_BACKFILL_HOURS ) )
+    start = start.replace( minute=( start.minute // 15 ) * 15, second=0, microsecond=0 )
+    return start.strftime( '%Y-%m-%d %H:%M' ), now.strftime( '%Y-%m-%d %H:%M' )
+
+
+def derive_hour_data_from_minutes( site_ids, list_of_sites, first_date, last_date ):
+    """LEAN_MODE: the same structure as api.get_energy(), with the hour values added up from the
+    15 minute records in the database. Wh values, the hour block converts them like API values."""
+    site_list = list()
+    for site_id in site_ids:
+        db_index = solaredge_shared_lib.read_db_index_from_list( site_id, list_of_sites )
+        sql = "select substr(TIMESTAMP,1,13), sum(PRODUCTION_KWH_HIGH + PRODUCTION_KWH_LOW) from " + const.DB_POWERPRODUCTION_SOLAR_TAB +\
+              " where power_source_id=1 and TIMEPERIOD_ID=" + str( db_index + 1 ) +\
+              " and substr(TIMESTAMP,1,10) >= '" + str( first_date )[0:10] + "' and substr(TIMESTAMP,1,10) <= '" + str( last_date )[0:10] + "'" +\
+              " group by substr(TIMESTAMP,1,13) order by 1"
+        values = list()
+        for hour, kwh in power_production_solar_db.select_rec( sql ):
+            values.append( { 'date': hour + ":00:00", 'value': round( float( kwh ) * 1000, 1 ) } )
+        site_list.append( { 'siteId': site_id, 'energyValues': { 'values': values } } )
+    return { 'sitesEnergy': { 'count': len( site_list ), 'siteEnergyList': site_list } }
+
 
 def Main( argv ): 
 
@@ -82,6 +184,9 @@ def Main( argv ):
     ######################################################
     time_out_in_seconds = 0 
     last_poll_time      = 0.0   # time of the last API poll, 0 so the first slot always runs.
+    poll_counter        = 0     # LEAN_MODE: number of polls since the program started.
+    startup_poll_done   = False # LEAN_MODE: the first poll after the start reads month and year as well.
+    last_final_poll_date = None # LEAN_MODE: day on which the month and year data of the last poll were read.
     list_of_time_slots_solar = [[5,19],[20,34],[35,49],[50,59]] # start 5 minutes after the data should be uploaded and available from the API
     ts_selector              = time_slot_lib.time_slot_selector( flog=flog, time_slots_list=list_of_time_slots_solar )
 
@@ -89,12 +194,14 @@ def Main( argv ):
         time.sleep(time_out_in_seconds) 
         #print("time_out_in_seconds = ", time_out_in_seconds)
 
+        smart_on = False
         try:
             _id, smart_api_calls, _label = config_db.strget( 146, flog )
             if int(smart_api_calls) == 1:
-                now = datetime.datetime.now()
-                if now.hour < 6 or now.hour > 21:
+                smart_on = True
+                if not smart_window_open( datetime.datetime.now() ):
                     flog.debug( inspect.stack()[0][3] + ": slimme updates staat aan, geen updates tijdens de nacht/donker uren." )
+                    time_out_in_seconds = LOOP_TIMEOUT_IN_SEC # without this the loop spins at full speed when started at night.
                     continue
         except Exception as e:
             flog.warning( inspect.stack()[0][3] + ": slimme API calls configuratie fout -> " + str(e.args[0]) )
@@ -117,7 +224,7 @@ def Main( argv ):
         #if True: # TEST
 
             # V2 credit saving, skip this slot when the last poll was too recent.
-            if ( time.time() - last_poll_time ) < ( POLL_INTERVAL_MINUTES * 60 ) - 60:
+            if not poll_due( datetime.datetime.now(), last_poll_time, smart_on ):
                 flog.debug( inspect.stack()[0][3] + ": poll interval van " + str( POLL_INTERVAL_MINUTES ) + " minuten nog niet verstreken." )
                 time_out_in_seconds = LOOP_TIMEOUT_IN_SEC
                 continue
@@ -192,6 +299,14 @@ def Main( argv ):
                 continue
 
             last_poll_time = time.time()
+            now            = datetime.datetime.now()
+            poll_counter  += 1
+            final_due      = LEAN_MODE and full_poll_due( now, smart_on, last_final_poll_date )
+            full_poll      = ( not LEAN_MODE ) or final_due or ( not startup_poll_done )
+            day_due        = ( not LEAN_MODE ) or full_poll or ( ( poll_counter - 1 ) % DAY_EVERY_N_POLLS == 0 )
+            if final_due:
+                last_final_poll_date = now.date()
+            startup_poll_done = True
             site_id        = 0           # used in the log messages of the except handlers
             clean_list     = list()      # idem, avoids a NameError when a period has no data
 
@@ -206,7 +321,10 @@ def Main( argv ):
             try:
 
                 list_of_sites   = solaredge_shared_lib.load_list_of_sites_from_config_db( db=config_db, flog=flog )
-                date_list       = datetime_delta_lib.create_date_list( start_date, end_date, period = 'd', range=31, repeatdate=True )
+                if LEAN_MODE:
+                    date_list   = [ list( lean_minute_window( now, meta_data ) ) ]
+                else:
+                    date_list   = datetime_delta_lib.create_date_list( start_date, end_date, period = 'd', range=31, repeatdate=True )
                 flog.debug( inspect.stack()[0][3] + ": date_list=" + str( date_list) )
 
                 for date_set in date_list:
@@ -380,12 +498,15 @@ def Main( argv ):
                     # start_date = "2016-10-25" #DEBUG om range fouten te testen
                     flog.debug( inspect.stack()[0][3] + ": start date=" + str( date_set[0]) + " stop date=" + str( date_set[1]) )
 
-                    data = api.get_energy( 
-                        api_query_list_of_ids,
-                        date_set[0], 
-                        date_set[1], 
-                        time_unit=solaredge_lib.API_HOUR #DIFF
-                        )
+                    if LEAN_MODE:
+                        data = derive_hour_data_from_minutes( api_query_list_of_ids, list_of_sites, date_set[0], date_set[1] )
+                    else:
+                        data = api.get_energy( 
+                            api_query_list_of_ids,
+                            date_set[0], 
+                            date_set[1], 
+                            time_unit=solaredge_lib.API_HOUR #DIFF
+                            )
                     rt_status_db.timestamp( 111, flog )
 
                     for idx in range( data['sitesEnergy']['count'] ):
@@ -521,6 +642,8 @@ def Main( argv ):
 
                 list_of_sites   = solaredge_shared_lib.load_list_of_sites_from_config_db( db=config_db, flog=flog )
                 date_list       = datetime_delta_lib.create_date_list( start_date, end_date, period = 'y', range=1, repeatdate=True )
+                if not day_due:
+                    date_list = []
                 flog.debug( inspect.stack()[0][3] + ": date_list=" + str( date_list) )
                 for date_set in date_list:
 
@@ -672,6 +795,8 @@ def Main( argv ):
                 date_set.append ( ( datetime.datetime.now() - relativedelta( months=1 )).strftime('%Y-%m-01') )
                 date_set.append ( end_date[0:7]+"-01" )
                 date_list.append( date_set )
+                if not full_poll:
+                    date_list = []
 
                 flog.debug( inspect.stack()[0][3] + ": date_list=" + str( date_list) )
 
@@ -813,6 +938,8 @@ def Main( argv ):
                 date_set.append ( ( datetime.datetime.now() - relativedelta( years=1 )).strftime('%Y-01-01') )
                 date_set.append ( end_date[0:4]+"-01-01" )
                 date_list.append( date_set )
+                if not full_poll:
+                    date_list = []
 
                 flog.debug( inspect.stack()[0][3] + ": date_list=" + str( date_list) )
 
@@ -985,9 +1112,11 @@ def set_api_timestamps( meta_data ):
             sql_select = "select max(timestamp) from " + const.DB_POWERPRODUCTION_SOLAR_TAB +\
                     " where power_source_id=1 and TIMEPERIOD_ID = " + str( item['DB_INDEX']+1 ) #+1 is minutes
             record = power_production_solar_db.select_rec( sql_select )
+            item['LAST_MINUTE_TS'] = None
             if record[0][0] != None:
                 date = str( record[0][0] )[0:10]
                 item['START_DATE'] = date
+                item['LAST_MINUTE_TS'] = str( record[0][0] )
         except Exception as e:
             flog.error( inspect.stack()[0][3] + ": laatste SQL timestamp is niet te lezen." + str( e ) )
     
