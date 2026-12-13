@@ -92,6 +92,46 @@ class SolaredgeAuthError( Exception ):
     pass
 
 
+def write_oauth_file( oauth, oauth_file=None ):
+    """Write the OAuth data atomically with mode 600. The refresh token is single use, so a
+    half written file would lock the program out."""
+    oauth_file = oauth_file or OAUTH_FILE
+    directory = os.path.dirname( oauth_file ) or '.'
+    fd, tmp_path = tempfile.mkstemp( dir=directory, prefix='.solaredge_oauth_' )
+    try:
+        with os.fdopen( fd, 'w' ) as f:
+            json.dump( oauth, f )
+        os.chmod( tmp_path, 0o600 )
+        os.replace( tmp_path, oauth_file )
+    except Exception:
+        if os.path.exists( tmp_path ):
+            os.remove( tmp_path )
+        raise
+
+
+def exchange_authorization_code( client_id, client_secret, code, redirect_uri, site_id=None, oauth_file=None ):
+    """Swap the one time authorization code for tokens and write the OAuth file.
+    Used by solaredge_v2_oauth_setup.py and by P1SolarEdgeSetup.py --oauthexchange (web page)."""
+    r = requests.post( TOKEN_URL, headers={ 'Accept': 'application/json' }, timeout=REQUEST_TIMEOUT,
+        json={ 'grant_type': 'authorization_code', 'code': code, 'client_id': client_id,
+               'client_secret': client_secret, 'redirect_uri': redirect_uri } )
+    if r.status_code >= 400:
+        raise SolaredgeAuthError( 'token request failed (HTTP ' + str( r.status_code ) + '): ' + r.text[0:200] )
+    data = r.json()
+    if not data.get( 'access_token' ) or not data.get( 'refresh_token' ):
+        raise SolaredgeAuthError( 'token response did not contain an access and a refresh token' )
+    oauth = {
+        'client_id'    : client_id,
+        'client_secret': client_secret,
+        'access_token' : data['access_token'],
+        'refresh_token': data['refresh_token'],
+        'expires_at'   : ( time.time() + float( data['expires_in'] ) ) if data.get( 'expires_in' ) else None,
+        'site_id'      : int( site_id ) if site_id and str( site_id ).isdecimal() else None,
+    }
+    write_oauth_file( oauth, oauth_file )
+    return oauth
+
+
 def oauth_configured( oauth_file=None ):
     """True when an OAuth token file is present."""
     return os.path.isfile( oauth_file or OAUTH_FILE )
@@ -132,19 +172,7 @@ class Solaredge:
 
 
     def _save_oauth( self ):
-        # The refresh token is single use, the new one MUST be stored or the
-        # next refresh fails. Write atomically and keep the file private.
-        directory = os.path.dirname( self.oauth_file ) or '.'
-        fd, tmp_path = tempfile.mkstemp( dir=directory, prefix='.solaredge_oauth_' )
-        try:
-            with os.fdopen( fd, 'w' ) as f:
-                json.dump( self.oauth, f )
-            os.chmod( tmp_path, 0o600 )
-            os.replace( tmp_path, self.oauth_file )
-        except Exception:
-            if os.path.exists( tmp_path ):
-                os.remove( tmp_path )
-            raise
+        write_oauth_file( self.oauth, self.oauth_file )
 
 
     def _refresh_access_token( self ):
