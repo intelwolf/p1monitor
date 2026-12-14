@@ -60,28 +60,11 @@ def main():
         sys.exit( 'No code parameter found in the pasted URL.' )
     site_id = params.get( 'site_id' )
 
-    r = requests.post( solaredge_lib.TOKEN_URL, headers={ 'Accept': 'application/json' }, timeout=20,
-        json={ 'grant_type': 'authorization_code', 'code': code, 'client_id': args.client_id,
-               'client_secret': secret, 'redirect_uri': args.redirect_uri } )
-    if r.status_code >= 400:
-        sys.exit( 'Token request failed (HTTP ' + str( r.status_code ) + '): ' + r.text[:300] )
-    data = r.json()
-    if not data.get( 'access_token' ) or not data.get( 'refresh_token' ):
-        sys.exit( 'Token response did not contain an access and refresh token.' )
-
-    content = {
-        'client_id'    : args.client_id,
-        'client_secret': secret,
-        'access_token' : data['access_token'],
-        'refresh_token': data['refresh_token'],
-        'expires_at'   : time.time() + float( data['expires_in'] ) if data.get( 'expires_in' ) else None,
-        'site_id'      : int( site_id ) if site_id and site_id.isdecimal() else None,
-    }
-
-    fd = os.open( args.oauth_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600 )
-    with os.fdopen( fd, 'w' ) as f:
-        json.dump( content, f )
-    os.chmod( args.oauth_file, 0o600 )
+    try:
+        content = solaredge_lib.exchange_authorization_code( args.client_id, secret, code, args.redirect_uri,
+            site_id=site_id, oauth_file=args.oauth_file )
+    except solaredge_lib.SolaredgeAuthError as e:
+        sys.exit( str( e ) )
     if args.owner:
         shutil.chown( args.oauth_file, user=args.owner )
 

@@ -53,6 +53,10 @@ LOOP_TIMEOUT_IN_SEC         = 1 #30
 # Every (re)start of this program polls once at once. Restart after changing a value.
 LEAN_MODE                   = True
 POLL_INTERVAL_MINUTES       = 60 if LEAN_MODE else 240
+# The web page (config items 908 poll interval and 909 lean mode) overrides the two values above.
+# These are used when the database does not have the items or the values are wrong.
+LEAN_MODE_FILE              = LEAN_MODE
+POLL_INTERVAL_MINUTES_FILE  = POLL_INTERVAL_MINUTES
 
 # LEAN_MODE: time window of the 15 minute data of every poll, one call. Keep this below 12
 # hours, because the window is rounded down to a whole 15 minutes.
@@ -89,6 +93,32 @@ def poll_due( now, last_poll_time, smart_on ):
         if now >= final_slot_start and last_poll_time < final_slot_start.timestamp():
             return True
     return False
+
+
+def apply_settings_from_config( config_db, flog=None ):
+    """The web page sets LEAN_MODE (config 909) and POLL_INTERVAL_MINUTES (config 908). Items that are
+    missing or wrong keep the value of this file. Without lean mode the interval is at least 240 minutes,
+    because every poll then costs 8 to 9 credits."""
+    global LEAN_MODE, POLL_INTERVAL_MINUTES
+    lean, interval = LEAN_MODE_FILE, POLL_INTERVAL_MINUTES_FILE
+    try:
+        value = str( config_db.strget( 909, flog )[1] ).strip()
+        if value in ( '0', '1' ):
+            lean = ( value == '1' )
+    except Exception:
+        pass
+    try:
+        value = int( config_db.strget( 908, flog )[1] )
+        if 15 <= value <= 1440:
+            interval = value
+    except Exception:
+        pass
+    if lean == False and interval < 240:
+        interval = 240
+    if lean != LEAN_MODE or interval != POLL_INTERVAL_MINUTES:
+        if flog != None:
+            flog.info( inspect.stack()[0][3] + ": instellingen: lean modus = " + str( lean ) + ", poll interval = " + str( interval ) + " minuten." )
+        LEAN_MODE, POLL_INTERVAL_MINUTES = lean, interval
 
 
 def full_poll_due( now, smart_on, last_full_poll_date ):
@@ -194,6 +224,7 @@ def Main( argv ):
         time.sleep(time_out_in_seconds) 
         #print("time_out_in_seconds = ", time_out_in_seconds)
 
+        apply_settings_from_config( config_db, flog )
         smart_on = False
         try:
             _id, smart_api_calls, _label = config_db.strget( 146, flog )

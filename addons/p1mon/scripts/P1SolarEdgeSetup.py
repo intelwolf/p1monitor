@@ -59,6 +59,9 @@ def Main( argv ):
     parser.add_argument( '-dr',  '--dryrun',
         required=False, action="store_true",
         help="SolarEdge API V2: toon alleen het aantal API calls (credits) dat --reloadsites nodig heeft, er wordt niets opgehaald.")
+    parser.add_argument( '-oe',  '--oauthexchange',
+        required=False, action="store_true",
+        help="SolarEdge API V2: wissel de autorisatiecode uit de web pagina in voor tokens (OAuth) en schrijf het token bestand.")
     parser.add_argument( '-ddb',  '--deletedb',
         required=False,
         action="store_true",
@@ -117,6 +120,15 @@ def Main( argv ):
         except Exception as e:
             flog.critical( inspect.stack()[0][3] + ": configuratie van sites kan niet worden gewist -> " + str(e.args[0]) )
 
+        try: # SolarEdge API V2: the OAuth login, the reload period and the reader settings go back to the defaults.
+            for config_id, value in ( ( 901, "" ), ( 902, "" ), ( 903, "" ), ( 904, "" ), ( 905, "0" ), ( 906, "" ), ( 907, "90" ), ( 908, "60" ), ( 909, "1" ) ):
+                config_db.strset( value, config_id, flog )
+            if os.path.isfile( solaredge_lib.OAUTH_FILE ):
+                os.remove( solaredge_lib.OAUTH_FILE ) # the token file is a credential too, like the API key.
+            flog.info( inspect.stack()[0][3] + ": OAuth gegevens, token bestand en API v2 instellingen hersteld." )
+        except Exception as e:
+            flog.warning( inspect.stack()[0][3] + ": OAuth gegevens konden niet worden gewist -> " + str( e ) )
+
         # open van power production database for the solar data
         try:
             power_production_solar_db.init( const.FILE_DB_POWERPRODUCTION , const.DB_POWERPRODUCTION_SOLAR_TAB, flog )
@@ -168,6 +180,39 @@ def Main( argv ):
         flog.info( inspect.stack()[0][3] + ": Wissen van energie data van de sites die als gewist zijn gemarkeerd gereed." ) 
 
         sys.exit( 0 )
+
+    ###################################################################
+    # SolarEdge API V2 OAuth: swap the one time code that the web     #
+    # page stored in the config database for tokens and write the     #
+    # token file. Config items: 901 client id, 902 client secret      #
+    # (encrypted), 903 redirect URI, 904 code|site id, 906 result.    #
+    # Combined with --savesites the site is saved right after.        #
+    ###################################################################
+    if args.oauthexchange == True:
+        flog.info( inspect.stack()[0][3] + ": optie oauthexchange gestart" )
+        exchange_ok = False
+        try:
+            client_id     = config_db.strget( 901, flog )[1].strip()
+            client_secret = solaredge_shared_lib.read_encrypted( config_db, 902, 'solaredgeoauth', flog )
+            redirect_uri  = config_db.strget( 903, flog )[1].strip()
+            code, _separator, site_id = config_db.strget( 904, flog )[1].strip().partition( '|' )
+            if len( client_id ) == 0 or len( client_secret ) == 0 or len( redirect_uri ) == 0 or len( code ) == 0:
+                raise ValueError( "client id, client secret, redirect URI en autorisatiecode zijn alle vier nodig" )
+            oauth = solaredge_lib.exchange_authorization_code( client_id, client_secret, code, redirect_uri, site_id=site_id )
+            result = "OK|site " + str( oauth.get( 'site_id' ) )
+            config_db.strset( "", 902, flog )   # the secret is in the token file now.
+            exchange_ok = True
+            flog.info( inspect.stack()[0][3] + ": OAuth koppeling gelukt, token bestand geschreven." )
+        except Exception as e:
+            result = "ERROR|" + str( e.args[0] if len( e.args ) > 0 else e )[0:150]
+            flog.error( inspect.stack()[0][3] + ": OAuth koppeling gefaald. melding: " + result )
+        config_db.strset( "", 904, flog )       # the code can be used only once.
+        config_db.strset( datetime.datetime.now().strftime( "%Y-%m-%d %H:%M:%S" ) + "|" + result, 906, flog )
+        rt_status_db.timestamp( 111 if exchange_ok else 112, flog )
+        if exchange_ok == False:
+            sys.exit( 1 )
+        if args.savesites == False:
+            sys.exit( 0 )
 
     #########################################
     # get solaredge API key from config DB  #
