@@ -26,6 +26,12 @@ config_db                   = sqldb.configDB()
 rt_status_db                = sqldb.rtStatusDb()
 power_production_solar_db   = sqldb.powerProductionSolarDB()
 
+def valid_date( text ):
+    try:
+        return datetime.datetime.strptime( text, "%Y-%m-%d" ).strftime( "%Y-%m-%d" )
+    except ValueError:
+        raise argparse.ArgumentTypeError( "'" + text + "' is geen geldige datum, gebruik YYYY-MM-DD" )
+
 def Main( argv ): 
 
     my_pid = os.getpid()
@@ -56,6 +62,12 @@ def Main( argv ):
     parser.add_argument( '-rd',  '--reloaddays',
         required=False, type=int, default=None, metavar='N',
         help="SolarEdge API V2: beperk het herladen van 15 minuten, uur en dag data tot de laatste N dagen (bespaart API credits).")
+    parser.add_argument( '-fd',  '--fromdate',
+        required=False, type=valid_date, default=None, metavar='YYYY-MM-DD',
+        help="SolarEdge API V2: herlaad alleen de data vanaf deze datum (met --reloadsites). Zonder --todate tot vandaag.")
+    parser.add_argument( '-td',  '--todate',
+        required=False, type=valid_date, default=None, metavar='YYYY-MM-DD',
+        help="SolarEdge API V2: herlaad alleen de data tot en met deze datum (met --reloadsites en --fromdate).")
     parser.add_argument( '-dr',  '--dryrun',
         required=False, action="store_true",
         help="SolarEdge API V2: toon alleen het aantal API calls (credits) dat --reloadsites nodig heeft, er wordt niets opgehaald.")
@@ -72,6 +84,15 @@ def Main( argv ):
         help="Wis alle data en configuratie (fabrieks instelling)." )
 
     args = parser.parse_args()
+    if args.fromdate is not None or args.todate is not None:
+        if args.reloadsites == False:
+            parser.error( '--fromdate en --todate horen bij --reloadsites' )
+        if args.reloaddays is not None:
+            parser.error( '--reloaddays kan niet samen met --fromdate of --todate' )
+        if args.fromdate is None:
+            parser.error( '--todate heeft ook --fromdate nodig' )
+        if args.todate is not None and args.todate < args.fromdate:
+            parser.error( '--todate ligt voor --fromdate' )
     if args.reloaddays is not None and args.reloaddays < 1:
         parser.error( '--reloaddays moet minimaal 1 zijn.' )
 
@@ -352,31 +373,110 @@ def Main( argv ):
         # Day, month and year data are cheap and always complete,  #
         # unless --reloaddays is used for the day data.            #
         ############################################################
+        today_date = end_date # retention (31 days, 1096 days) is always counted from today, also for a period in the past.
+        site_start = start_date
+
         def limit_start( days ):
             if days is None:
                 return start_date
             limit = ( datetime.datetime.strptime( end_date, "%Y-%m-%d" ) - datetime.timedelta( days=days ) ).strftime('%Y-%m-%d')
             return max( start_date, limit )
 
-        day_start    = limit_start( args.reloaddays )
-        hour_start   = limit_start( min( args.reloaddays, 1096 ) if args.reloaddays else 1096 )
-        minute_start = limit_start( min( args.reloaddays, 31   ) if args.reloaddays else 31   )
+        def days_before_today( days ):
+            return ( datetime.datetime.strptime( today_date, "%Y-%m-%d" ) - datetime.timedelta( days=days ) ).strftime('%Y-%m-%d')
 
-        def count_calls( first_date, unit, period=None ):
+        def last_day_of_month( date_text ):
+            first = datetime.datetime.strptime( date_text[0:7] + "-01", "%Y-%m-%d" )
+            return ( ( first + datetime.timedelta( days=32 ) ).replace( day=1 ) - datetime.timedelta( days=1 ) ).strftime('%Y-%m-%d')
+
+        ############################################################
+        # --fromdate [--todate]: only a period is reloaded.        #
+        # Day data follows the period. 15 minute and hour data are #
+        # only read for the part that P1 Monitor keeps. Month and  #
+        # year data are read for the whole months and years, SolarEdge #
+        # returns the total of the calendar month or year.         #
+        ############################################################
+        period_reload = False
+        if args.fromdate is not None:
+            period_reload = True
+            period_from   = args.fromdate
+            period_to     = args.todate if args.todate is not None else today_date
+            if period_from < site_start:
+                flog.warning( inspect.stack()[0][3] + ": --fromdate " + period_from + " ligt voor de start van de site, " + site_start + " wordt gebruikt." )
+                period_from = site_start
+            if period_to > today_date:
+                flog.warning( inspect.stack()[0][3] + ": --todate " + period_to + " ligt in de toekomst, " + today_date + " wordt gebruikt." )
+                period_to = today_date
+            if period_from > period_to:
+                flog.error( inspect.stack()[0][3] + ": de periode " + args.fromdate + " tot " + period_to + " bevat geen dagen na de start van de site (" + site_start + ")." )
+                sys.exit( 1 )
+            start_date, end_date = period_from, period_to
+            day_start,    day_end    = start_date, end_date
+            hour_start,   hour_end   = max( start_date, days_before_today( 1096 ) ), end_date
+            minute_start, minute_end = max( start_date, days_before_today( 31 ) ),   end_date
+            month_start,  month_end  = start_date[0:7] + "-01", min( last_day_of_month( end_date ), today_date )
+            year_start,   year_end   = start_date[0:4] + "-01-01", min( end_date[0:4] + "-12-31", today_date )
+        else:
+            day_start    = limit_start( args.reloaddays )
+            hour_start   = limit_start( min( args.reloaddays, 1096 ) if args.reloaddays else 1096 )
+            minute_start = limit_start( min( args.reloaddays, 31   ) if args.reloaddays else 31   )
+            day_end = hour_end = minute_end = month_end = year_end = end_date
+            month_start = year_start = start_date
+
+        run_hour   = hour_start   <= hour_end
+        run_minute = minute_start <= minute_end
+        if period_reload == True:
+            if run_hour == False:
+                flog.info( inspect.stack()[0][3] + ": de periode ligt buiten de bewaartermijn van 1096 dagen, uurdata wordt overgeslagen." )
+            if run_minute == False:
+                flog.info( inspect.stack()[0][3] + ": de periode ligt buiten de bewaartermijn van 31 dagen, kwartierdata wordt overgeslagen." )
+
+        # The reload calculates the running totals from 0 for every date window that it writes: for every month of
+        # hour data and every year of day data, and from the start of a part when only a part is reloaded.
+        # That makes the totals jump back to 0 in the middle of the history. After the reload the totals are
+        # therefore recalculated over the whole series, see rechain_totals() at the end.
+        def rechain_totals( timeperiod_id, first_date ):
+            """Recalculate the running totals of one period of one site from first_date to the last record,
+            starting at the totals of the last record before first_date. Only the totals are updated."""
+            table  = const.DB_POWERPRODUCTION_SOLAR_TAB
+            first_timestamp = first_date + " 00:00:00"
+            where  = " where power_source_id=1 and TIMEPERIOD_ID=" + str( timeperiod_id )
+            offset_high = offset_low = 0.0
+            previous = power_production_solar_db.select_rec( "select PRODUCTION_KWH_HIGH_TOTAL, PRODUCTION_KWH_LOW_TOTAL from " + table + where +
+                " and timestamp = ( select max(timestamp) from " + table + where + " and timestamp < '" + first_timestamp + "' )" )
+            if len( previous ) > 0:
+                offset_high, offset_low = float( previous[0][0] ), float( previous[0][1] )
+            rows = power_production_solar_db.select_rec( "select TIMESTAMP, PRODUCTION_KWH_HIGH, PRODUCTION_KWH_LOW from " + table + where +
+                " and timestamp >= '" + first_timestamp + "' order by timestamp" )
+            records = [ [ r[0], timeperiod_id, 1, float( r[1] ), float( r[2] ), 0.0, 0.0, 0.0 ] for r in rows ]
+            if len( records ) == 0:
+                return 0
+            solaredge_shared_lib.recalculate_totals( records, total_high_offset=offset_high, total_low_offset=offset_low, flog=flog )
+            script = "begin;"
+            for r in records:
+                script += "update " + table + " set PRODUCTION_KWH_HIGH_TOTAL=" + str( r[5] ) + ", PRODUCTION_KWH_LOW_TOTAL=" + str( r[6] ) + \
+                          ", PRODUCTION_KWH_TOTAL=" + str( r[7] ) + " where TIMESTAMP='" + r[0] + "' and TIMEPERIOD_ID=" + str( timeperiod_id ) + " and POWER_SOURCE_ID=1;"
+            script += "commit;"
+            power_production_solar_db.executescript( script )
+            return len( records )
+
+        def count_calls( first_date, last_date, unit, period=None ):
+            if first_date > last_date:
+                return 0
             if period is None:
-                return solaredge_lib.count_requests( first_date, end_date, unit )
+                return solaredge_lib.count_requests( first_date, last_date, unit )
             return sum( solaredge_lib.count_requests( a, b, unit ) for a, b in
-                datetime_delta_lib.create_date_list( first_date, end_date, period=period, range=1, repeatdate=True ) )
+                datetime_delta_lib.create_date_list( first_date, last_date, period=period, range=1, repeatdate=True ) )
 
         calls_per_site = {
-            'jaar'          : count_calls( start_date,   solaredge_lib.API_YEAR ),
-            'maand'         : count_calls( start_date,   solaredge_lib.API_MONTH ),
-            'dag'           : count_calls( day_start,    solaredge_lib.API_DAY,    'y' ),
-            'uur'           : count_calls( hour_start,   solaredge_lib.API_HOUR,   'm' ),
-            '15 minuten'    : count_calls( minute_start, solaredge_lib.API_MINUTE, 'm' ),
+            'jaar'          : count_calls( year_start,   year_end,   solaredge_lib.API_YEAR ),
+            'maand'         : count_calls( month_start,  month_end,  solaredge_lib.API_MONTH ),
+            'dag'           : count_calls( day_start,    day_end,    solaredge_lib.API_DAY,    'y' ),
+            'uur'           : count_calls( hour_start,   hour_end,   solaredge_lib.API_HOUR,   'm' ),
+            '15 minuten'    : count_calls( minute_start, minute_end, solaredge_lib.API_MINUTE, 'm' ),
         }
         total_calls = ( sum( calls_per_site.values() ) + 1 ) * len( api_query_list_of_ids ) # +1 site details call.
-        estimate_text = "geschatte API calls (credits) voor herladen: " + str( total_calls ) + " voor " + \
+        estimate_text = "geschatte API calls (credits) voor herladen van " + start_date + " tot " + end_date + ": " + str( total_calls ) + " voor " + \
             str( len( api_query_list_of_ids ) ) + " site(s), per site " + str( calls_per_site ) + \
             ", duur ongeveer " + str( round( total_calls * solaredge_lib.MIN_SECONDS_BETWEEN_CALLS / 60 ) ) + " minuten."
         flog.info( inspect.stack()[0][3] + ": " + estimate_text )
@@ -399,8 +499,8 @@ def Main( argv ):
             
             data = solar_edge.get_energy( 
                 api_query_list_of_ids,
-                start_date, 
-                end_date, 
+                year_start, 
+                year_end, 
                 time_unit=solaredge_lib.API_YEAR  # DIFF
                 )
             rt_status_db.timestamp( 111, flog )
@@ -491,8 +591,8 @@ def Main( argv ):
             
             data = solar_edge.get_energy( 
                 api_query_list_of_ids,
-                start_date, 
-                end_date, 
+                month_start, 
+                month_end, 
                 time_unit=solaredge_lib.API_MONTH  #DIFF
                 )
             rt_status_db.timestamp( 111, flog )
@@ -584,7 +684,7 @@ def Main( argv ):
         # limit range to dates that exceed the rentention period.
         # delete_limited_date = ( datetime.strptime(end_date,"%Y-%m-%d") - datetime.timedelta(days=1096) ).strftime('%Y-%m-%d')
         try:
-            date_list = datetime_delta_lib.create_date_list( day_start, end_date, period = 'y', range=1, repeatdate=True )
+            date_list = datetime_delta_lib.create_date_list( day_start, day_end, period = 'y', range=1, repeatdate=True )
 
             for date_set in date_list:
                 #print("####################", date_set[0], date_set[1] )
@@ -659,7 +759,7 @@ def Main( argv ):
                     solaredge_shared_lib.recalculate_totals( list_of_records )
 
                     # delete records from list that are to old
-                    delete_limited_date = ( datetime.datetime.strptime(end_date,"%Y-%m-%d") - datetime.timedelta(days=1096) ).strftime('%Y-%m-%d')
+                    delete_limited_date = ( datetime.datetime.strptime(today_date,"%Y-%m-%d") - datetime.timedelta(days=1096) ).strftime('%Y-%m-%d')
 
                     clean_list = list()
                     for rec in list_of_records:
@@ -708,7 +808,7 @@ def Main( argv ):
         # limit range to dates that exceed the rentention period.
         # delete_limited_date = ( datetime.strptime(end_date,"%Y-%m-%d") - datetime.timedelta(days=1096) ).strftime('%Y-%m-%d')
         try:
-            date_list = datetime_delta_lib.create_date_list( hour_start, end_date, period = 'm', range=1, repeatdate=True )
+            date_list = datetime_delta_lib.create_date_list( hour_start, hour_end, period = 'm', range=1, repeatdate=True ) if run_hour else []
 
             for date_set in date_list:
                 #print("####################", date_set[0], date_set[1] )
@@ -783,7 +883,7 @@ def Main( argv ):
                     solaredge_shared_lib.recalculate_totals( list_of_records )
 
                     # delete records from list that are to old
-                    delete_limited_date = ( datetime.datetime.strptime(end_date,"%Y-%m-%d") - datetime.timedelta(days=1096) ).strftime('%Y-%m-%d')
+                    delete_limited_date = ( datetime.datetime.strptime(today_date,"%Y-%m-%d") - datetime.timedelta(days=1096) ).strftime('%Y-%m-%d')
 
                     clean_list = list()
                     for rec in list_of_records:
@@ -829,7 +929,7 @@ def Main( argv ):
         # delete_limited_date = ( datetime.strptime(end_date,"%Y-%m-%d") - datetime.timedelta(days=1096) ).strftime('%Y-%m-%d')
         try:
 
-            date_list = datetime_delta_lib.create_date_list( minute_start, end_date, period = 'm', range=1, repeatdate=True )
+            date_list = datetime_delta_lib.create_date_list( minute_start, minute_end, period = 'm', range=1, repeatdate=True ) if run_minute else []
 
             for date_set in date_list:
                 #print("####################", date_set[0], date_set[1] )
@@ -901,7 +1001,7 @@ def Main( argv ):
                     solaredge_shared_lib.recalculate_totals( list_of_records )
 
                     # delete records from list that are to old
-                    delete_limited_date = ( datetime.datetime.strptime(end_date,"%Y-%m-%d") - datetime.timedelta(days=31) ).strftime('%Y-%m-%d')
+                    delete_limited_date = ( datetime.datetime.strptime(today_date,"%Y-%m-%d") - datetime.timedelta(days=31) ).strftime('%Y-%m-%d')
 
                     clean_list = list()
                     for rec in list_of_records:
@@ -934,6 +1034,24 @@ def Main( argv ):
             flog.info( inspect.stack()[0][3] + ": " + str( len(clean_list) ) + " minuten records verwerkt in " + f"{toc - tic:0.3f} seconden." )
         except Exception as e:
             flog.warning( inspect.stack()[0][3] + ": probleem met herladen data voor minuten informatie " + str( item['ID'] ) + " -> " + str(e.args[0]) )
+
+        ##########################################################################
+        # Recalculate the running totals from the start of what was reloaded to  #
+        # the end of the table, starting at the totals of the record before it.  #
+        # Records before the reloaded part and the values are not changed.       #
+        ##########################################################################
+        try:
+            for site_id in api_query_list_of_ids:
+                index_number = solaredge_shared_lib.read_db_index_from_list( site_id, list_of_sites )
+                for period_offset, first_date, used in ( ( 1, minute_start, run_minute ), ( 2, hour_start, run_hour ), ( 3, day_start, True ),
+                                                          ( 4, month_start, True ), ( 5, year_start, True ) ):
+                    if used == True:
+                        count = rechain_totals( index_number + period_offset, first_date )
+                        flog.info( inspect.stack()[0][3] + ": totalen herberekend voor site ID " + str( site_id ) + " periode " +
+                                   str( index_number + period_offset ) + " vanaf " + first_date + ": " + str( count ) + " records." )
+        except Exception as e:
+            flog.error( inspect.stack()[0][3] + ": herberekenen van de totalen gefaald -> " + str( e ) )
+            sys.exit( 1 )
 
         # end of reloadsites function.
         sys.exit( 0 )
