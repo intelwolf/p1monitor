@@ -14,7 +14,7 @@ iso8601
 # MQTT and IoT
 paho-mqtt
 pigpio
-rpi-lgpio
+lgpio
 
 # System utilities
 psutil
