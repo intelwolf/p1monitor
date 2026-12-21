@@ -76,7 +76,7 @@ sudo service nginx start
 
 echo "Starting php-fpm"
 sudo mkdir -p /run/php
-sudo /usr/sbin/php-fpm8.2 --fpm-config /etc/php/8.2/fpm/php-fpm.conf
+sudo /usr/sbin/php-fpm8.4 --fpm-config /etc/php/8.4/fpm/php-fpm.conf
 
 [ -n "$SOCAT_CONF" ] && sudo service socat start
 
