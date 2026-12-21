@@ -4,7 +4,7 @@ import apiconst
 import apierror
 import apiutil
 import const
-import falcon
+import falcon # type: ignore
 import inspect
 import json
 import logger
@@ -23,6 +23,8 @@ import api_time_lib
 import api_wifi_lib
 import api_statistics_lib
 import api_water_lib
+import api_energy_tariff_lib
+
 
 from apiutil import p1_serializer, validate_timestamp, clean_timestamp_str, list_filter_to_str, validate_timestamp_by_length
 
@@ -44,6 +46,7 @@ power_production_db         = sqldb.powerProductionDB()
 fase_db_min_max_dag         = sqldb.PhaseMaxMinDB()
 price_db                    = sqldb_pricing.PricingDb()
 statistics_db               = sqldb_statistic.StatisticDb()
+price_db_electric           = sqldb_pricing.ElectricPricingDb()
 
 try:
     os.umask( 0o002 )
@@ -193,6 +196,14 @@ except Exception as e:
 flog.info( str(__name__) + ": database tabel " + const.DB_STATISTICS_TAB + " succesvol geopend.")
 
 
+try:
+    price_db_electric.init( const.FILE_DB_ENERGY_PRICES , const.DB_ELECTRIC_PRICES_15MIN_TAB )
+except Exception as e:
+    flog.critical(inspect.stack()[0][3]+": Database niet te openen(16)." + const.FILE_DB_ENERGY_PRICES + ") melding:" + str(e.args[0]))
+    sys.exit(1)
+flog.info( str(__name__)  + ": database tabel " + const.DB_ELECTRIC_PRICES_15MIN_TAB + " succesvol geopend.")
+
+
 #TODO !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 # ********************************************************************************************
 ##############################################################################################
@@ -335,7 +346,7 @@ app.add_route( apiconst.ROUTE_WATERMETER_YEAR_HELP_V2,  watermeter_help )
 
 # Digital watermeter API's
 # added in version 3.3.0
-watermeter_digital = api_water_lib.WatermeterDigital() #  
+watermeter_digital = api_water_lib.WatermeterDigital() 
 watermeter_digital.set_flog( flog )
 watermeter_digital.set_database( watermeter_db )
 app.add_route( apiconst.ROUTE_WATERMETER_DIGITAL_MIN,   watermeter_digital )
@@ -353,6 +364,18 @@ app.add_route( apiconst.ROUTE_WATERMETER_DIGITAL_DAY_HELP,   watermeter_digital_
 app.add_route( apiconst.ROUTE_WATERMETER_DIGITAL_MONTH_HELP, watermeter_digital_help )
 app.add_route( apiconst.ROUTE_WATERMETER_DIGITAL_YEAR_HELP,  watermeter_digital_help )
 
+# energy tariffs added in version 4.3.0
+energy_tariff = api_energy_tariff_lib.EnergyTariff()
+energy_tariff.set_flog( flog )
+energy_tariff.set_database( price_db_electric )
+app.add_route( apiconst.ROUTE_ENERGY_15MIN, energy_tariff )
+app.add_route( apiconst.ROUTE_ENERGY_HOUR, energy_tariff )
+
+
+energy_tariff_help = api_energy_tariff_lib.EnergyTariffHelp()
+energy_tariff_help.set_flog(flog)
+app.add_route( apiconst.ROUTE_ENERGY_15MIN_HELP, energy_tariff_help )
+app.add_route( apiconst.ROUTE_ENERGY_HOUR_HELP, energy_tariff_help )
 
 ################ alles hier onder nog omzetten !!!!!!!!!!! naar api_lib_nnnnn functies. 
 
@@ -528,7 +551,7 @@ class PowerProductionS0( object ):
                             code=apierror.API_TIMESTAMP_ERROR['code'] 
                         )
 
-            sqlstr = sqlstr + " where TIMEPERIOD_ID = " + v_period_id + " and POWER_SOURCE_ID = 1 " + v_starttime + v_rangetimestamp + v_sort + str(v_limit)
+            sqlstr = sqlstr + " where TIMEPERIOD_ID = " + v_period_id + " and POWER_SOURCE_ID = 1 " + v_starttime + v_rangetimestamp + v_sort + str(v_limit) # type: ignore
 
             flog.debug ( __class__.__name__ + ":" + inspect.stack()[0][3] + ": SQL = " + sqlstr )
 

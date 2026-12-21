@@ -43,6 +43,7 @@ PRG19="P1UpgradeAide"
 PRG20="P1Notifier"
 PRG21="P1DbCopy"
 PRG22="P1DatabaseOptimizer"
+PRG23="P1EnergyPrices"
 P1FILE="p1msg.txt"
 TIMESTAMP=+'%FT%T.%3N'
 
@@ -55,10 +56,11 @@ sudo mkdir -p $FOLDER_BASE/mnt/usb
 sudo mkdir -p $FOLDER_BASE/recovery
 
 # make a symbolic link for old /etc/nginx/sites-enabled/p1mon_80 config files added in version 2.0.0
-sudo ln -s /run/php/php-fpm.sock /run/php/php7.3-fpm.sock  2>/dev/null # /dev/null to be silent when link allready exits.
+sudo ln -s /run/php/php-fpm.sock /run/php/php7.3-fpm.sock  2>/dev/null # /dev/null to be silent when link already exits.
 
 ## reset rechten wegens dev werk en kopie acties.
-sudo /bin/chmod 775 $FOLDER_BASE/data $DATADISK $PRG_PATH$PRG8 $PRG_PATH$PRG1 $PRG_PATH$PRG2 $PRG_PATH$PRG3 $PRG_PATH$PRG5 $PRG_PATH$PRG6 $LOG_PATH$PRG4 $PID_PATH$P1FILE  &>/dev/null
+sudo /bin/chmod -R 775 $FOLDER_BASE
+#sudo /bin/chmod 775 $FOLDER_BASE $FOLDER_BASE/data $DATADISK $PRG_PATH$PRG8 $PRG_PATH$PRG1 $PRG_PATH$PRG2 $PRG_PATH$PRG3 $PRG_PATH$PRG5 $PRG_PATH$PRG6 $LOG_PATH$PRG4 $PID_PATH$P1FILE  &>/dev/null
 sudo /bin/chown p1mon:p1mon $FOLDER_BASE/data $TMP_PATH $PRG_PATH$PRG8 $PRG_PATH$PRG1 $PRG_PATH$PRG2 $PRG_PATH$PRG3 $PRG_PATH$PRG5 $PRG_PATH$PRG6 $LOG_PATH$PRG4 $PID_PATH$P1FILE &>/dev/null
 sudo /bin/chmod 770 $TMP_PATH
 
@@ -68,7 +70,7 @@ sudo chmod 754 *.sh;sudo chown p1mon:p1mon *.sh
 sudo chmod 660 *_lib.py
 
 ## set de bash stub scripts
-sudo ls P1*|grep -v py|xargs -n 1 chmod 750
+sudo ls P1*|grep -v .py|xargs -n 1 chmod 750
 
 # make p1monitor log folder (new from June 2019)
 sudo mkdir -p p1monitor $LOG_PATH
@@ -181,7 +183,7 @@ start() {
     $PRG_PATH$PRG5 --recover 2>&1 >/dev/null &
     echo "[*] $(date $TIMESTAMP) $PRG5 --recover gestart."
 
-    # UDP deamon start
+    # UDP daemon start
     $PRG_PATH$PRG6 2>&1 >/dev/null &
     #eval "$MY_PYTHON $PRG6 2>&1 >/dev/null &"
     echo "[*] $(date $TIMESTAMP) $PRG6 gestart."
@@ -300,11 +302,16 @@ stop() {
      # UDP broadcast stop
     process_kill $PRG8 3
 
-    # API stop
-    process_kill $PRG9_PATH$PRG9 6 # 4.0.1 changed from 3 to 6 
+    # P1EnergyPrices
+    process_kill $PRG23 1 
 
     # copy ram to disk
-    copytodisk
+    copytodisk 
+
+    # API stop 
+    process_kill $PRG9_PATH$PRG9 6 # 4.0.1 changed from 3 to 6  #4,3.0 moved to the end, does not mutate data
+
+    echo "[*] $(date $TIMESTAMP) stop gereed."
 
 }
 
@@ -335,7 +342,7 @@ copytodisk(){
     sync
     echo "[*] $(date $TIMESTAMP) 10 seconden wachttijd, zodat data veilig naar disk wordt gekopieerd."
     sleep 10
-    echo "[*] $(date $TIMESTAMP) stop gereed."
+    #echo "[*] $(date $TIMESTAMP) stop gereed."
 }
 
 case "$1" in

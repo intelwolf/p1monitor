@@ -44,12 +44,13 @@
 # versie 4.0.0 upgrade van Bookworm to Trixie (buggy version no longer published)
 # versie 4.1.0 
 # versie 4.2.0 added MQTT uitgebreid met P1 telegram informatie
+# versie 4.3.0 added dynamische energie tarieven.
 
 ###########################################
 # onderstaande drie versie constanten bij #
 # elke release aanpassen                  #
 ###########################################
-P1_VERSIE                       = "4.2.0"       # semantische versie nummers.
+P1_VERSIE                       = "4.3.0"       # semantische versie nummers.
 P1_PATCH_LEVEL                  = "0"           # standaard op 0, wordt verhoogd als op een image een patch wordt toegevoegd
 P1_SERIAL_VERSION               = "20261221"    # moet altijd gewijzigd worden bij een nieuwe versie
 
@@ -93,8 +94,12 @@ DB_WATERMETER                   ="03_watermeter"
 DB_PHASEINFORMATION             ="04_faseinformatie"
 DB_POWERPRODUCTION              ="05_powerproduction"
 DB_WATERMETERV2                 ="06_watermeter"
-DB_STATISTICS                   ="07_statistics" # 3.1.0
+DB_STATISTICS                   ="07_statistics"   # 3.1.0
+DB_ENERGY_PRICES                ="08_energy_prices" # 4.3.0 # had extension.db 
 
+DB_ELECTRIC_PRICES_15MIN_TAB    ="prices_electric_15min" # 4.3.0
+DB_ELECTRIC_PRICES_HOUR_TAB     ="prices_electric_hour" # 4.3.0
+#DB_GAS_PRICES_TAB              ="prices_gas" # 4.3.0
 DB_STATISTICS_TAB               ="statistics" # 3.1.0
 DB_SERIAL_TAB                   ="e_serial"
 DB_HISTORIE_MIN_TAB             ="e_history_min"
@@ -151,6 +156,7 @@ EXPORT_PREFIX                   ="p1mon-sql-export"
 IMPORT_PREFIX                   ="p1mon-sql-import"
 FILE_DBX_AUTH_REDIRECT          ="dbx_auth_redirect.txt"
 
+FILE_DB_ENERGY_PRICES           ="/p1mon/mnt/ramdisk/08_energy_prices.db" # 4.3.0
 FILE_DB_STATISTICS              ="/p1mon/mnt/ramdisk/07_statistics.db" # 3.1.0
 FILE_DB_POWERPRODUCTION         ="/p1mon/mnt/ramdisk/05_powerproduction.db"
 FILE_DB_PHASEINFORMATION        ="/p1mon/mnt/ramdisk/04_faseinformatie.db"

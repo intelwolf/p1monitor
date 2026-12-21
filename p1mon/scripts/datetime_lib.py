@@ -65,8 +65,10 @@ def get_inet_timestamp(flog=None):
         date_object = datetime.datetime.strptime( datetime_str, "%Y-%m-%d %H:%M:%S" )
         datetime_utc = int(datetime.datetime.timestamp(date_object))
 
+        assert flog is not None
         flog.debug(inspect.stack()[0][3]+": API output "+ str(output))
     except Exception as e:
+        assert flog is not None
         flog.error(inspect.stack()[0][3]+": URL error " + str(e) )
         raise Exception("get_inet_timestamp() error.") 
     

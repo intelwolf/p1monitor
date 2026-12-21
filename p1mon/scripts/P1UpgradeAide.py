@@ -57,7 +57,7 @@ FILES_NGINX_NON_CRYPTO = [ nginx_lib.P80FILE, nginx_lib.P443FILE, nginx_lib.DIVM
 def Main( argv ):
     my_pid = os.getpid()
 
-    msg = "Start van programma met process id " + str(my_pid) + " en als user -> " + pwd.getpwuid( os.getuid() ).pw_name
+    msg = "Start van programma met process id " + str(my_pid) + " en als user -> " + pwd.getpwuid( os.getuid() ).pw_name # type: ignore
     flog.info( msg )
     write_status_to_file( msg )
 
@@ -345,6 +345,7 @@ def restore( args=None ):
         except Exception as e:
             flog.warning( inspect.stack()[0][3] +": probleem met mDNS configuratie aanpassen -> " + str(e) )
 
+        assert args is not None
         if args.reboot == True:
            
             flog.info( inspect.stack()[0][3] +" Reboot van Raspberry Pi wordt uitgevoerd over 10 seconden." )
@@ -584,7 +585,7 @@ def save( ):
 
             if status_code != 0:
                 raise Exception( status_text )
-            msg = "crontab voor gebruiker " + pwd.getpwuid( os.getuid() ).pw_name + " gekopieerd naar bestand " + restore_path_cron
+            msg = "crontab voor gebruiker " + pwd.getpwuid( os.getuid() ).pw_name + " gekopieerd naar bestand " + restore_path_cron # type: ignore
             write_status_to_file( msg )
             flog.info( msg )
 
@@ -783,6 +784,7 @@ def mount():
 def socat_restore():
     flog.info( inspect.stack()[0][3] + ": socat activering gestart." )
     config_db = sqldb.configDB()
+
     # open van config database
     try: 
         config_db.init( const.FILE_DB_CONFIG, const.DB_CONFIG_TAB )
@@ -791,7 +793,7 @@ def socat_restore():
         return
 
     try:
-        _id, socat_is_active, _label = config_db.strget( 200, flog )
+        _id, socat_is_active, _label = config_db.strget( 200, flog ) # type: ignore
         if ( int(socat_is_active) == 1):
             flog.info( inspect.stack()[0][3] + ": SOCAT is actief, service wordt geïnstalleerd." )
             cmd = '/p1mon/scripts/P1SocatConfig --enable'
@@ -809,6 +811,8 @@ def socat_restore():
 #############################################
 def remove_file( pathfile=None, flog=None ):
     # remove tmp file
+    assert pathfile is not None 
+    assert flog is not None 
     try:
         if os.path.exists( pathfile ):
             os.remove( pathfile )
@@ -825,6 +829,9 @@ def remove_file( pathfile=None, flog=None ):
 # written to ram.                                      #
 ########################################################
 def save_nginx( destination_pathfile=None, flog=None ):
+    assert flog is not None 
+    assert destination_pathfile is not None 
+
     flog.debug ( inspect.stack()[0][3] + ": source file = " + destination_pathfile )
 
     folder_list = nginx_lib.RESTORE_FOLDERS
@@ -863,6 +870,10 @@ def save_nginx( destination_pathfile=None, flog=None ):
 # written to ram.                                      #
 ########################################################
 def save_letsencrypt( destination_pathfile=None, flog=None ):
+
+    assert destination_pathfile is not None 
+    assert flog is not None 
+
     flog.debug ( inspect.stack()[0][3] + ": source file = " + destination_pathfile )
 
     folders_list = letsencrypt_lib.RESTORE_FOLDERS
@@ -909,6 +920,9 @@ def generate_temp_ram_filename() -> str:
 ###############################################
 def copy_and_decompress( source_pathfile=None, flog=None, gzip=False ):
 
+    assert source_pathfile is not None  
+    assert flog is not None  
+
     try:
         if gzip == False:
             cmd = "/usr/bin/sudo /bin/tar -xf " + source_pathfile + " -C / "
@@ -930,6 +944,10 @@ def copy_and_decompress( source_pathfile=None, flog=None, gzip=False ):
 # compress and copy the source file           #
 ###############################################
 def copy_and_compress( source_pathfile=None, destination_pathfile=None, flog=None ):
+
+    assert source_pathfile is not None  
+    assert destination_pathfile is not None  
+    assert flog is not None  
 
     try:
         # -C / prevents error feedback Removing leading `/' from member names
@@ -954,6 +972,11 @@ def copy_and_compress( source_pathfile=None, destination_pathfile=None, flog=Non
 # example '644' as rw+r+r                     #
 ###############################################
 def set_file_permissions( filepath=None, permissions=None, flog=None ):
+
+    assert flog is not None  
+    assert filepath is not None 
+    assert permissions is not None 
+
     flog.debug ( "filepath = " + filepath + " permissions = " + permissions )
     cmd = '/usr/bin/sudo chmod ' + permissions + ' ' + filepath
    
@@ -965,7 +988,7 @@ def set_file_permissions( filepath=None, permissions=None, flog=None ):
         give_return_value=True,
         flog=flog 
         )
-    if ( r[2] ) > 0:
+    if ( r[2] ) > 0: # type: ignore
         flog.warning( inspect.stack()[0][3] + ": file eigenaarschap fout. " + filepath )
 
 ##########################################
@@ -973,13 +996,18 @@ def set_file_permissions( filepath=None, permissions=None, flog=None ):
 # format                                 #
 ##########################################
 def file_permissions( filepath=None ):
-    return str( oct(os.stat( filepath).st_mode & 0o777 )[2:])
+    return str( oct(os.stat( filepath).st_mode & 0o777 )[2:]) # type: ignore
 
 ############################################
 # copies and encrypted or decrypted a file #
 ############################################
 def copy_and_crypto_file( mode='e' ,source_pathfile=None, destination_pathfile=None, flog=None, cryptoseed=None ):
-   
+
+    assert flog is not None  
+    assert cryptoseed is not None 
+    assert source_pathfile is not None 
+    assert destination_pathfile is not None 
+
     try:
         with open( source_pathfile, 'r' ) as w_file:
             data = w_file.read()
@@ -1013,9 +1041,12 @@ def copy_and_crypto_file( mode='e' ,source_pathfile=None, destination_pathfile=N
 # find an USB drive that can be used       #
 # return device name or None for no drive  #
 # check for drive that may contain a       #
-# bootable image                           #
+# boot able image                          #
 ############################################
 def find_usable_usb_device( usb_list=usb_drive_lib.USB_LIST, flog=None ):
+
+    assert flog is not None 
+
     for usb in usb_list:
         usb_drive_lib.unmount_device( flog=flog ) # failsafe unmount when there is still a mount lingering
 
@@ -1046,6 +1077,7 @@ def find_usable_usb_device( usb_list=usb_drive_lib.USB_LIST, flog=None ):
 # return device name or None for no drive  #
 ############################################
 def check_for_used_aide_drive( usb_list=usb_drive_lib.USB_LIST, flog=None ):
+    assert flog is not None 
     for usb in usb_list:
         msg = "Controle op eerder gebruikt drive " + str (usb) + " gestart."
         flog.info( msg )
@@ -1085,6 +1117,7 @@ def network_manager_is_active(count=1):
     x = range(0, count)
     for i in x:
         with subprocess.Popen(['systemctl', 'is-active', 'NetworkManager' ], stdout=subprocess.PIPE, universal_newlines=True) as proc:
+            assert proc.stdout is not None
             output = str(proc.stdout.read().strip())
             if str(output) == "active":
                 return True

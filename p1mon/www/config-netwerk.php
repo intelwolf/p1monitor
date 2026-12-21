@@ -166,7 +166,7 @@ if ( isset( $_POST['fs_cb_ereasewifi'] )) {
 
 ?>
 <!doctype html>
-<html lang="nl">
+<html lang="<?php echo strIdx( 370 )?>">
 <head>
 <meta name="robots" content="noindex">
 <title><?php echo strIdx( 225 );?></title>

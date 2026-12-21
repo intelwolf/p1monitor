@@ -53,6 +53,7 @@ power_production_solar_db   = sqldb.powerProductionSolarDB()
 fase_db_min_max_dag         = sqldb.PhaseMaxMinDB()
 price_db                    = sqldb_pricing.PricingDb()
 statistics_db               = sqldb_statistic.StatisticDb()
+price_db_electric_15min     = sqldb_pricing.ElectricPricingDb() 
 
 #e_db_financieel_dag_voorspel= financieelDb()
 
@@ -97,7 +98,7 @@ def writeManifestFile():
 def Main( argv ):
 
     flog.info("Start van programma " + prgname + ".")
-    flog.info(inspect.stack()[0][3]+": wordt uitgevoerd als user -> " + pwd.getpwuid( os.getuid() ).pw_name )
+    flog.info(inspect.stack()[0][3]+": wordt uitgevoerd als user -> " + pwd.getpwuid( os.getuid() ).pw_name ) # type: ignore
     flog.debug("argv = " + str(argv) )
 
     #flog.info("PATH = " + str( os.environ.get("PATH")) )
@@ -337,8 +338,20 @@ def Main( argv ):
         sys.exit(1)
     flog.info(inspect.stack()[0][3]+": database tabel " + const.DB_STATISTICS_TAB + " succesvol geopend." )
 
+    if os.path.exists ( const.FILE_DB_ENERGY_PRICES ):
+        try:
+            price_db_electric_15min.init( const.FILE_DB_ENERGY_PRICES , const.DB_ELECTRIC_PRICES_15MIN_TAB )
+        except Exception as e:
+            flog.critical(inspect.stack()[0][3]+": Database niet te openen(23)." + const.FILE_DB_ENERGY_PRICES + ") melding:" + str(e.args[0]))
+            sys.exit(1)
+        flog.info( inspect.stack()[0][3] + ": database tabel " + const.DB_ELECTRIC_PRICES_15MIN_TAB + " succesvol geopend.")
 
-    ## exports start
+
+    ######################################
+    # exports start                      #
+    ######################################
+
+
     if os.path.exists ( const.FILE_DB_POWERPRODUCTION ):
         flog.info(inspect.stack()[0][3]+": verwerken van " + const.DB_POWERPRODUCTION )
         try:
@@ -500,6 +513,22 @@ def Main( argv ):
         except Exception as e:
             flog.error( inspect.stack()[0][3]+ ": export probleem met tabel " + const.DB_WATERMETERV2 + " -> " + str(e) )
 
+    if os.path.exists ( const.FILE_DB_ENERGY_PRICES ):
+           
+        try:
+            flog.info(inspect.stack()[0][3]+": verwerken van " + const.DB_ENERGY_PRICES )
+            s2f = sqlite_lib.Sql2File()
+            s2f.init( db_pathfile=const.FILE_DB_ENERGY_PRICES, table=const.DB_ELECTRIC_PRICES_15MIN_TAB, filename=const.DIR_EXPORT + const.DB_ENERGY_PRICES + exportcode, flog=flog )
+            record_cnt = record_cnt + s2f.execute()
+            s2f.init( db_pathfile=const.FILE_DB_ENERGY_PRICES, table=const.DB_ELECTRIC_PRICES_HOUR_TAB,  filename=const.DIR_EXPORT + const.DB_ENERGY_PRICES + exportcode, flog=flog )
+            record_cnt = record_cnt + s2f.execute()
+            updateStatusPct( statusfile, 51, record_cnt )
+            flog.info(inspect.stack()[0][3]+": dynamische energie prijzen sql geëxporteerd.")
+        except Exception as e:
+            flog.error( inspect.stack()[0][3]+ ": export probleem met tabel " + const.DB_ELECTRIC_PRICES_15MIN_TAB + " -> " + str(e) )
+
+
+
     # /p1mon/www/custom aan archief toevoegen
     # check of export file gereed is
     if args.rmstatus == False:
@@ -613,8 +642,17 @@ def Main( argv ):
     except Exception as e:
         flog.error(inspect.stack()[0][3]+": kWh levering data sql aan zip file toevoegen gefaald")
 
+
+    try:
+        flog.info(inspect.stack()[0][3]+": dynamische energie prijzen  sql aan zip file toevoegen")
+        zf.write(const.DIR_EXPORT + const.DB_ENERGY_PRICES + exportcode, compress_type=zipfile.ZIP_DEFLATED)
+        os.remove(const.DIR_EXPORT + const.DB_ENERGY_PRICES+ exportcode)
+        updateStatusPct(statusfile, 62, record_cnt) 
+    except Exception as e:
+        flog.error(inspect.stack()[0][3]+": statistiek sql aan zip file toevoegen gefaald")
+
     zf.close()
-    flog.info(inspect.stack()[0][3]+": zipfile "+zipfilename+" gereed.")
+    flog.info(inspect.stack()[0][3]+": zipfile " + zipfilename + " gereed.")
     # move to download dir in web tree
     flog.info(inspect.stack()[0][3]+": zip file naar folder kopieren")
 
@@ -653,7 +691,7 @@ def Main( argv ):
             use_shell=True,
             give_return_value=False,
             flog=flog, 
-            timeout=None # this process runs long so no timeout
+            timeout=None # this process runs long so no timeout # type: ignore
         )
 
     timestop = time.time()  
@@ -661,7 +699,8 @@ def Main( argv ):
     sys.exit( 0 )
 
 def set_db_file_permissions( flog=None ):
-    
+
+    assert flog is not None 
     flog.info ( inspect.stack()[0][3] + ": file rechten worden gezet.")
     for name in glob.glob( const.DIR_RAMDISK + "/*.db" ):
         try:
@@ -670,7 +709,6 @@ def set_db_file_permissions( flog=None ):
         except Exception as e:
             flog.warning( inspect.stack()[0][3] + ": file rechten probleem met database file " + str(name) + ". melding:" + str(e.args[0]))
    
-
 
 #-------------------------------
 if __name__ == "__main__":

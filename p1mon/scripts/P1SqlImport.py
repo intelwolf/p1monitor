@@ -14,6 +14,7 @@ import pwd
 import subprocess
 import sqldb
 import sqldb_pricing
+import sqldb_pricing
 import sys
 import systemid
 import time
@@ -45,6 +46,7 @@ power_production_db         = sqldb.powerProductionDB()
 power_production_solar_db   = sqldb.powerProductionSolarDB()
 price_db                    = sqldb_pricing.PricingDb()
 statistics_db               = sqldb_statistic.StatisticDb()
+price_db_electric_15min     = sqldb_pricing.ElectricPricingDb() 
 
 no_status_messages    = False   # dont write to the status file. 
 
@@ -72,7 +74,7 @@ def Main(argv):
 
     timestart = time.time() # used te calculate the processing time.
 
-    flog.info( inspect.stack()[0][3] +  ": Wordt uitgevoerd als user -> " + pwd.getpwuid( os.getuid() ).pw_name  )
+    flog.info( inspect.stack()[0][3] +  ": Wordt uitgevoerd als user -> " + pwd.getpwuid( os.getuid() ).pw_name  ) # type: ignore
 
     parser = argparse.ArgumentParser( description = prgname )
     parser.add_argument( '-i' , '--importfile', help="Naam van het export bestand om te importeren.",     required=False  ) 
@@ -96,7 +98,7 @@ def Main(argv):
 
     try:
         # update field from database, the cli switches overwrite the DB values!
-        _id, importfile, _label = config_db.strget( 138,flog )
+        _id, importfile, _label = config_db.strget( 138,flog ) # type: ignore
     except Exception as e:
         msg = "fout met lezen van import bestand uit database -> " + str(e) 
         writeLineToStatusFile( msg )
@@ -131,6 +133,7 @@ def Main(argv):
 
     openDatabases()
 
+
     try:
         zf = zipfile.ZipFile( importfile )
         _head,tail = os.path.split( importfile ) 
@@ -155,19 +158,22 @@ def Main(argv):
     util.setFile2user( const.FILE_DB_POWERPRODUCTION,'p1mon')
     util.setFile2user( const.FILE_DB_PHASEINFORMATION, 'p1mon')
     util.setFile2user( const.FILE_DB_STATISTICS, 'p1mon')
+    util.setFile2user( const.FILE_DB_ENERGY_PRICES, 'p1mon')
+
     msgToInfoLogAndStatusFile( "file rechten van database bestanden correct gezet." )
 
-    dbIntegrityCheck( config_db,           const.FILE_DB_CONFIG )
-    dbIntegrityCheck( e_db_history_min,    const.FILE_DB_E_HISTORIE )
-    dbIntegrityCheck( e_db_financieel_dag, const.FILE_DB_FINANCIEEL )
-    dbIntegrityCheck( weer_db,             const.FILE_DB_WEATHER )
-    dbIntegrityCheck( weer_history_db_uur, const.FILE_DB_WEATHER_HISTORIE )
-    dbIntegrityCheck( temperature_db,      const.FILE_DB_TEMPERATUUR_FILENAME )
+    dbIntegrityCheck( config_db,                const.FILE_DB_CONFIG )
+    dbIntegrityCheck( e_db_history_min,         const.FILE_DB_E_HISTORIE )
+    dbIntegrityCheck( e_db_financieel_dag,      const.FILE_DB_FINANCIEEL )
+    dbIntegrityCheck( weer_db,                  const.FILE_DB_WEATHER )
+    dbIntegrityCheck( weer_history_db_uur,      const.FILE_DB_WEATHER_HISTORIE )
+    dbIntegrityCheck( temperature_db,           const.FILE_DB_TEMPERATUUR_FILENAME )
     #dbIntegrityCheck( watermeter_db_uur,   const.FILE_DB_WATERMETER )
-    dbIntegrityCheck( watermeter_db,       const.FILE_DB_WATERMETERV2 )
-    dbIntegrityCheck( fase_db,             const.FILE_DB_PHASEINFORMATION )
-    dbIntegrityCheck( power_production_db, const.FILE_DB_POWERPRODUCTION )
-    dbIntegrityCheck( statistics_db,       const.FILE_DB_STATISTICS )
+    dbIntegrityCheck( watermeter_db,            const.FILE_DB_WATERMETERV2 )
+    dbIntegrityCheck( fase_db,                  const.FILE_DB_PHASEINFORMATION )
+    dbIntegrityCheck( power_production_db,      const.FILE_DB_POWERPRODUCTION )
+    dbIntegrityCheck( statistics_db,            const.FILE_DB_STATISTICS )
+    dbIntegrityCheck( price_db_electric_15min,  const.FILE_DB_ENERGY_PRICES )
 
     try:
        
@@ -205,7 +211,7 @@ def Main(argv):
                     give_return_value=True,
                     flog=flog 
                 )
-                if r[2] > 0:
+                if r[2] > 0: # type: ignore
                     flog.error(inspect.stack()[0][3]+" custom www import gefaald.")
                     msg = "custom www bestanden konden niet worden verwerkt of waren niet aanwezig."
                     writeLineToStatusFile( msg )
@@ -234,9 +240,15 @@ def Main(argv):
             #print ( "manifest.json="  +str( tail.startswith( 'manifest.json' ) ) )
             #print ( "02_temperatuur="  +str( tail.startswith( '02_temperatuur' ) ) )
             #print ( "03_watermeter="  +str( tail.startswith( '03_watermeter' ) ) )
+            #print ( "08_energy_prices="  +str( tail.startswith( '08_energy_prices' ) ) )
+
+
+            ############################################
+            if tail.startswith( const.DB_ENERGY_PRICES ):
+                processImportDataSet( const.DB_ENERGY_PRICES, price_db_electric_15min, zf, fname, 'replace into prices_electric*' )
 
             #############################################
-            if tail.startswith( const.DB_WATERMETERV2  ):
+            elif tail.startswith( const.DB_WATERMETERV2  ):
                 processImportDataSet( const.DB_WATERMETERV2 , watermeter_db, zf, fname, 'replace into watermeter*' )
     
             ###########################################
@@ -280,8 +292,8 @@ def Main(argv):
 
             ############################################
             elif tail.startswith( const.DB_STATISTICS ):
-                 processImportDataSet( const.DB_STATISTICS, statistics_db, zf, fname, 'replace into ' + const.DB_STATISTICS_TAB + '*' )
-
+                processImportDataSet( const.DB_STATISTICS, statistics_db, zf, fname, 'replace into ' + const.DB_STATISTICS_TAB + '*' )
+            
 
     except Exception as e:
         msg = "ZIP file verwerking globale fout -> " + str(e)
@@ -326,7 +338,7 @@ def Main(argv):
         give_return_value=True,
         flog=flog 
     )
-    if r[2] > 0:
+    if r[2] > 0: # type: ignore
         msg = "Wifi aanpassen gefaald."
         writeLineToStatusFile( msg )
         flog.error( inspect.stack()[0][3] + ": " + msg )
@@ -342,7 +354,7 @@ def Main(argv):
         give_return_value=True,
         flog=flog 
     )
-    if r[2] > 0:
+    if r[2] > 0: # type: ignore
         msg = "Ethernet aanpassen gefaald."
         writeLineToStatusFile( msg )
         flog.error( inspect.stack()[0][3] + ": " + msg )
@@ -360,7 +372,7 @@ def Main(argv):
         flog.error( inspect.stack()[0][3] + ": gefaald " + str(e) )
 
     msgToInfoLogAndStatusFile( 'Internet API wordt aangepast.' )
-    _id, api_is_active, _label = config_db.strget( 163, flog ) 
+    _id, api_is_active, _label = config_db.strget( 163, flog )  # type: ignore
     if int( api_is_active ) == 1:        # the Internet API is active process the changes, make https config and get certificates.
         config_db.strset( 1, 162, flog ) # set the flag so the watchdog processes the changes
         msgToInfoLogAndStatusFile( 'Internet API aanpassingen worden doorgevoerd, duur maximaal 60 sec.' )
@@ -368,7 +380,7 @@ def Main(argv):
 
     #make sure that all is copied to disk
     msgToInfoLogAndStatusFile( "Databases worden van RAM naar het SDHC kaartje geschreven." )
-    cmd = "/p1mon/scripts/P1DbCopy --allcopy2disk --forcecopy" # 1.8.0 upgrade
+    cmd = "/p1mon/scripts/P1DbCopy --allcopy2disk --forcecopy"
     process_lib.run_process( 
         cms_str = cmd,
         use_shell=True,
@@ -429,7 +441,7 @@ def msgToInfoLogAndStatusFile( msg ):
 def msgReplaceDb( db_name , forced=False ):
 
     if forced == False:
-        now = datetime.datetime.utcnow()
+        now = datetime.datetime.now()
         if int((now - datetime.datetime(1970, 1, 1)).total_seconds())%3 != 0:
             return
 
@@ -525,7 +537,7 @@ def processImportDataSet( db_tabel_name , db_pointer, zip_file, db_filename, sql
 
     try:
 
-        msgToInfoLogAndStatusFile(" table " + db_tabel_name + " wordt verwerkt." )
+        msgToInfoLogAndStatusFile("table " + db_tabel_name + " wordt verwerkt." )
 
         #raise Exception("test-excep")
         data = zip_file.read( db_filename ).decode('utf-8')
@@ -545,10 +557,12 @@ def processImportDataSet( db_tabel_name , db_pointer, zip_file, db_filename, sql
         #if len( sql.strip() ) > 0: #clear empty string
             # check if valid SQL
             try:
+                #print(" fnmatch = ", fnmatch.fnmatch( sql, sql_match_str ), "match str = ", sql_match_str + " sql = ", sql, )
                 if fnmatch.fnmatch( sql, sql_match_str ):
                     #raise Exception("dummy exception voor test.")
                     db_pointer.insert_rec( sql )
                     statusdata['records_processed_ok'] += 1
+                    #print( sql )
                 else:
                     statusdata['records_processed_nok'] += 1
                     flog.warning( inspect.stack()[0][3]+": SQL STATEMENT= " + sql )
@@ -655,7 +669,7 @@ def openDatabases():
         #weer_history_db_uur.init(const.FILE_DB_WEATHER_HISTORIE ,const.DB_HISTORIE_MIN_TAB)
         weer_history_db_uur.init(const.FILE_DB_WEATHER_HISTORIE ,const.DB_WEATHER_UUR_TAB) 
     except Exception as e:
-        msg = ": database niet te openen (" + const.DB_WEATHER_UUR_TA + ") melding: " + str(e.args[0] )
+        msg = ": database niet te openen (" + const.DB_WEATHER_UUR_TAB + ") melding: " + str(e.args[0] )
         writeLineToStatusFile( msg )
         flog.critical(inspect.stack()[0][3] + ": " + msg )
         stop( 7 )
@@ -732,17 +746,25 @@ def openDatabases():
 
     # open van statistiek database
     try:
-        statistics_db.init( const.FILE_DB_STATISTICS ,const.DB_STATISTICS_TAB )
+        statistics_db.init( const.FILE_DB_STATISTICS , const.DB_STATISTICS_TAB )
     except Exception as e:
         msg = ": database niet te openen (" + const.DB_STATISTICS_TAB + ") melding: " + str(e.args[0] )
         writeLineToStatusFile( msg )
         flog.critical(inspect.stack()[0][3] + ": " + msg )
         stop( 18 )
-
     msgToInfoLogAndStatusFile( "database " + const.DB_STATISTICS_TAB + " succesvol geopend." )
 
-
-
+   
+    # open van dynamics prices database
+    try:
+        price_db_electric_15min.init( const.FILE_DB_ENERGY_PRICES , const.DB_ELECTRIC_PRICES_15MIN_TAB )
+    except Exception as e:
+        msg = ": database niet te openen (" + const.DB_ELECTRIC_PRICES_15MIN_TAB + ") melding: " + str(e.args[0] )
+        writeLineToStatusFile( msg )
+        flog.critical(inspect.stack()[0][3] + ": " + msg )
+        stop( 19 )
+    msgToInfoLogAndStatusFile( "database " + const.DB_ENERGY_PRICES + " succesvol geopend." )
+    
 #####################################################
 # exit the program as clean as possible by closing  #
 # alle files, etc.                                  #

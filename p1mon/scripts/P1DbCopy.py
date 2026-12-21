@@ -25,7 +25,8 @@ filelist = [
     const.FILE_DB_PHASEINFORMATION,
     const.FILE_DB_POWERPRODUCTION,
     const.FILE_DB_WATERMETERV2,
-    const.FILE_DB_STATISTICS
+    const.FILE_DB_STATISTICS,
+    const.FILE_DB_ENERGY_PRICES
 ]
 
 def Main(argv):
@@ -34,17 +35,19 @@ def Main(argv):
     flog.info(inspect.stack()[0][3]+": wordt uitgevoerd als user -> " + pwd.getpwuid( os.getuid() ).pw_name )
 
     parser = argparse.ArgumentParser(description='help informatie')
-    parser.add_argument( '-sf',      '--sourcefile',           required=False )
-    parser.add_argument( '-df',      '--destinationfolder',    required=False )
-    parser.add_argument( '-fc',      '--forcecopy',            required=False, action="store_true" ) #copy always even if file exists
-    parser.add_argument( '-s2disk',  '--serialcopy2disk',      required=False, action="store_true" )
-    parser.add_argument( '-all2ram', '--allcopy2ram',          required=False, action="store_true" )
-    parser.add_argument( '-all2disk','--allcopy2disk',         required=False, action="store_true" )
-    parser.add_argument( '-t2disk',  '--temperature2disk',     required=False, action="store_true" )
-    parser.add_argument( '-w2disk',  '--watermeter2disk',      required=False, action="store_true" )
-    parser.add_argument( '-w2ram',   '--watermeter2ram',       required=False, action="store_true" )
-    parser.add_argument( '-pp2disk', '--powerproduction2disk', required=False, action="store_true" )
-    parser.add_argument( '-pp2ram',  '--powerproduction2ram',  required=False, action="store_true" )
+    parser.add_argument( '-sf',      '--sourcefile',            required=False )
+    parser.add_argument( '-df',      '--destinationfolder',     required=False )
+    parser.add_argument( '-fc',      '--forcecopy',             required=False, action="store_true" ) #copy always even if file exists
+    parser.add_argument( '-s2disk',  '--serialcopy2disk',       required=False, action="store_true" )
+    parser.add_argument( '-all2ram', '--allcopy2ram',           required=False, action="store_true" )
+    parser.add_argument( '-all2disk','--allcopy2disk',          required=False, action="store_true" )
+    parser.add_argument( '-t2disk',  '--temperature2disk',      required=False, action="store_true" )
+    parser.add_argument( '-w2disk',  '--watermeter2disk',       required=False, action="store_true" )
+    parser.add_argument( '-w2ram',   '--watermeter2ram',        required=False, action="store_true" )
+    parser.add_argument( '-pp2disk', '--powerproduction2disk',  required=False, action="store_true" )
+    parser.add_argument( '-pp2ram',  '--powerproduction2ram',   required=False, action="store_true" )
+    parser.add_argument( '-ep2disk', '--energyprices2disk',     required=False, action="store_true" )
+    parser.add_argument( '-ep2ram',  '--energyprice2ram',       required=False, action="store_true" )
 
     args = parser.parse_args()
 
@@ -73,6 +76,15 @@ def Main(argv):
         copyFile( const.FILE_DB_POWERPRODUCTION , const.DIR_FILEDISK, args.forcecopy )
         return
 
+    #energyprices to ram to disk copy
+    if args.energyprices2disk == True:
+        flog.info(inspect.stack()[0][3]+": energie prijzen naar disk.")
+        makeBackupFileSet( diskPathByFilename( const.FILE_DB_ENERGY_PRICES) )
+        copyFile( const.FILE_DB_ENERGY_PRICES , const.DIR_FILEDISK, args.forcecopy )
+        return
+    
+    
+
     """
     #watermeter to ram to disk copy
     if args.temperature2disk == True:
@@ -80,6 +92,7 @@ def Main(argv):
         copyFile( const.FILE_DB_WATERMETER , const.DIR_FILEDISK, args.forcecopy )
         return
     """
+
 
     #temperature to ram to disk copy
     if args.temperature2disk == True:
@@ -120,10 +133,16 @@ def Main(argv):
         copyFile( diskPathByFilename( const.FILE_DB_WATERMETERV2) , const.DIR_RAMDISK, args.forcecopy )
         return
     
-     # watermeter disk to ram copy
+    # watermeter disk to ram copy
     if args.powerproduction2ram == True:
         flog.info(inspect.stack()[0][3]+": kWh eigen levering bestand naar ram.")
         copyFile( diskPathByFilename( const.FILE_DB_POWERPRODUCTION ) , const.DIR_RAMDISK, args.forcecopy )
+        return
+
+    # watermeter disk to ram copy
+    if args.energyprice2ram == True:
+        flog.info(inspect.stack()[0][3]+": energie prijzen naar ram.")
+        copyFile( diskPathByFilename( const.FILE_DB_ENERGY_PRICES ) , const.DIR_RAMDISK, args.forcecopy )
         return
 
 

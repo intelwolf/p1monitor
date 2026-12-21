@@ -561,6 +561,8 @@ function setButtonVisbilty() {
 
     var areaSplineOptions = {
         chart: {
+            backgroundColor:"#ffffff",
+            plotBackgroundColor:"#ffffff",
             style: {
                 fontFamily: 'robotomedium',
                 fontSize: '14px'

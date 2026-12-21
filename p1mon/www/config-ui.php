@@ -270,6 +270,17 @@ if ( isset($_POST["statistics"]) ) {
     }
 }
 
+if ( isset($_POST["energytariffs"]) ) { 
+    if ( $err_cnt == -1 ) $err_cnt=0;
+    if ($_POST["energytariffs"] == '1' ) {
+        
+        if ( updateConfigDb("update config set parameter = '1' where ID = 234"))$err_cnt += 1;
+    } else {
+        if ( updateConfigDb("update config set parameter = '0' where ID = 234"))$err_cnt += 1;
+    }
+}
+
+
 
 if ( isset($_POST["scrsav_wait"]) ) { 
     if ( $err_cnt == -1 ) $err_cnt=0;
@@ -578,10 +589,10 @@ function makeSelectorAmpere( $id ) {
 
 ?>
 <!doctype html>
-<html lang="nl">
+<html lang="<?php echo strIdx( 370 )?>">
 <head>
 <meta name="robots" content="noindex">
-<title>UI configuratie</title>
+<title>P1-monitor <?php echo strIdx( 795)?></title>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
 <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico">
 <link type="text/css" rel="stylesheet" href="./css/p1mon.css" />
@@ -633,6 +644,7 @@ function makeSelectorAmpere( $id ) {
                                     <div class="text-10"><?php echo strIdx( 190 );?></div>
                                     <div class="text-10"><?php echo strIdx( 191 );?></div>
                                     <div class="text-10"><?php echo strIdx( 739 );?></div>
+                                    <div class="text-10"><?php echo strIdx( 779 );?></div>
                                 </div>
                                 <!-- right side -->
                                 <div class="float-right">
@@ -679,6 +691,10 @@ function makeSelectorAmpere( $id ) {
                                      <div>
                                         <input class="cursor-pointer" name="statistics" type="radio" value="1" <?php if ( config_read( 228 ) == 1 ) { echo 'checked'; }?>><?php echo $sw_on ?>
                                         <input class="cursor-pointer" name="statistics" type="radio" value="0" <?php if ( config_read( 228 ) == 0 ) { echo 'checked'; }?>><?php echo $sw_off ?>
+                                    </div>
+                                    <div>
+                                        <input class="cursor-pointer" name="energytariffs" type="radio" value="1" <?php if ( config_read( 234 ) == 1 ) { echo 'checked'; }?>><?php echo $sw_on ?>
+                                        <input class="cursor-pointer" name="energytariffs" type="radio" value="0" <?php if ( config_read( 234 ) == 0 ) { echo 'checked'; }?>><?php echo $sw_off ?>
                                     </div>
                                 </div>
                             </div>

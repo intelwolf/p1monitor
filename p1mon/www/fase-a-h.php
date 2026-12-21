@@ -18,7 +18,6 @@ if ( checkDisplayIsActive(61) == false) { return; }
 <title>P1-monitor <?php echo strIdx( 527 )?></title>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico">
-
 <link type="text/css" rel="stylesheet" href="./css/p1mon.css">
 <link type="text/css" rel="stylesheet" href="./font/roboto/roboto.css">
 
@@ -37,13 +36,13 @@ const production_text  = "<?php echo strIdx( 368 );?>"
 const consumption_text = "<?php echo strIdx( 354 );?>"
 
 var maxAmperageFromConfig  = <?php echo config_read( 123 ) . ";\n"?>
+var gaugeHeight            = 145
+var gaugeMinMaxYpos        = 140
 var maxWattFromConfig      = <?php echo config_read( 124 ) . ";\n"?>
 var useKw                  = <?php echo config_read( 180 ) . ";\n"?>
 var graphIdArray           = [ 'L1Watt',    'L1Amperage', 'L1Voltage', 'L2Watt',    'L2Amperage', 'L2Voltage', 'L3Watt',    'L3Amperage', 'L3Voltage' ]
 var buttonIdArray          = [ 'L1WButton', 'L1AButton',  'L1VButton', 'L2WButton', 'L2AButton',  'L2VButton', 'L3WButton', 'L3AButton',  'L3VButton' ]
 var p1TelegramMaxSpeedIsOn = <?php if ( config_read( 155 ) == 1 ) { echo "true;"; } else { echo "false;"; } echo"\n";?> 
-var gaugeHeight            = 145
-var gaugeMinMaxYpos        = 140
 
 if ( useKw ) {
     var wattText = 'kW'
@@ -147,6 +146,17 @@ function readJsonApiPhaseInformationFromStatus(){
                 continue;
             }
         }
+
+
+          // TODO Debug verwijderen
+        //L2Wconsumption = 1000 
+        //L3Wconsumption = 3500
+        //L1A = 30
+        //L2A = 16
+        //L3A = 10
+        //L1V = 205;
+        //L2V = 210;
+        //L3V = 215;
 
         /*
         console.log ( ' -------------- ' );
@@ -459,54 +469,59 @@ function readGraphVisibilityFromBrowserMemory(){
             
         </div>
 
+
 <script>
 
     readGraphVisibilityFromBrowserMemory();
 
+    
     var gaugeOptions = {
         chart: {
-            type: 'solidgauge',
+            backgroundColor:"#ffffff",
+            plotBackgroundColor:"#ffffff",
+            type:'solidgauge',
             width:260,
             height: gaugeHeight,
             margin: [0, 0, 0, 0]
         },
         title: null,
         pane: {
+            innerSize: '60%',
             center: ['53%', '85%'],
             size: '160%',
             startAngle: -90,
             endAngle: 90,
             background: {
-                backgroundColor: '#F5F5F5',
-                innerRadius: '60%',
-                outerRadius: '100%',
-                shape: 'arc'
+                backgroundColor: '#f4f0f0',
+                borderColor: '#6E797C',
+                borderWidth: 1
             }
         },
         yAxis: {
-            lineWidth: 0,
-            tickWidth: 0,
-            minorTickInterval: null,
-            tickAmount: 2,
+            minorTickPosition: 'inside',
+            minorTickLength: 20,
+            minorTickColor: '#6E797C',
+            minorTickInterval: maxWattFromConfig /60,
+            tickPosition: 'inside',
+            tickLength: 35,
+            tickColor: '#6E797C',
+            tickInterval: maxWattFromConfig / 20 ,
+            zIndex: 100,
+            offset: -5,
             title: {
                 y: 26,
                 text: 'onbekend',
                 style: {
                     fontWeight: 'bold',
+                    //fontSize: '20px'
                     fontSize: '16px'
                 },
             },
+           
             labels: {
-                formatter: function () {
-                    return this.value;
-                },
-                style: {
-                    fontWeight: 'bold',
-                    fontSize: '16px'
-                },
-                y: 16,
-                x: -3
+                 enabled: false
             }
+            
         },
         tooltip: {
             enabled: false
@@ -525,6 +540,8 @@ function readGraphVisibilityFromBrowserMemory(){
 
     var gaugeOptionsAmperage = {
         chart: {
+            backgroundColor:"#ffffff",
+            plotBackgroundColor:"#ffffff",
             type: 'solidgauge',
             width:260,
             height: gaugeHeight,
@@ -552,29 +569,36 @@ function readGraphVisibilityFromBrowserMemory(){
         }],
         title: null,
         pane: {
+            innerSize: '60%',
             center: ['53%', '85%'],
             size: '160%',
             startAngle: -90,
             endAngle: 90,
             background: {
-                backgroundColor: '#F5F5F5',
-                innerRadius: '60%',
-                outerRadius: '100%',
-                shape: 'arc'
+                backgroundColor: '#f4f0f0',
+                borderColor: '#6E797C',
+                borderWidth: 1
             }
         },
         yAxis: {
             min: 0,
             max: maxAmperageFromConfig,
-            lineWidth: 0,
-            tickWidth: 0,
-            minorTickInterval: null,
-            minTickInterval: 80,
+            minorTickPosition: 'inside',
+            minorTickLength: 20,
+            minorTickColor: '#6E797C',
+            minorTickInterval: maxAmperageFromConfig / 60,
+            tickPosition: 'inside',
+            tickLength: 35,
+            tickColor: '#6E797C',
+            tickInterval: maxAmperageFromConfig / 20 ,
+            zIndex: 100,
+            offset: -5,
             title: {
                 y: 26,
                 text: 'onbekend',
                 style: {
                     fontWeight: 'bold',
+                    //fontSize: '20px'
                     fontSize: '16px'
                 },
             },
@@ -598,19 +622,28 @@ function readGraphVisibilityFromBrowserMemory(){
     };
 
     var gaugeOptionsVoltage = {
+
         chart: {
+            backgroundColor:"#ffffff",
+            plotBackgroundColor:"#ffffff",
             type: 'solidgauge',
             width:260,
             height: gaugeHeight,
             margin: [0, 0, 0, 0]
         },
+        plotOptions: {
+            solidgauge: {
+                threshold: 200,
+            }
+        },
         series: [{
+            //pointStart: 200,
             data: [{
                 color: {
                     linearGradient:  { x1: 0, x2: 0, y1: 0, y2: 1 },
                     stops: [
                     [0.042, '#55BF3B'], // green
-                    [0.5,   '#DDDF0D'], // yellow
+                    [0.70,   '#DDDF0D'], // yellow
                     [0.958, '#DF5353']  // red
                     ]
                 }
@@ -627,28 +660,37 @@ function readGraphVisibilityFromBrowserMemory(){
                     fontSize: '25px',
                     color: "#6e797c"
                 }
+
             },
         }],
         title: null,
         pane: {
+            innerSize: '60%',
             center: ['53%', '85%'],
             size: '160%',
             startAngle: -90,
             endAngle: 90,
             background: {
-                backgroundColor: '#F5F5F5',
-                innerRadius: '60%',
-                outerRadius: '100%',
-                shape: 'arc'
+                backgroundColor: '#f4f0f0',
+                borderColor: '#6E797C',
+                borderWidth: 1
             }
         },
+
         yAxis: {
-            min: 200, // 207 is minmal voltage
+            minorTickPosition: 'inside',
+            minorTickLength: 20,
+            minorTickColor: '#6E797C',
+            minorTickInterval: 1,
+            tickPosition: 'inside',
+            tickLength: 35,
+            tickColor: '#6E797C',
+            tickInterval: 2,
+            zIndex: 100,
+            offset: -5,
+            min: 200, //200, // 207 is minimal voltage
             max: 260, // 253 is maximum voltage
             lineWidth: 0,
-            tickWidth: 0,
-            minorTickInterval: null,
-            minTickInterval: 80,
             labels: {
                 enabled: false
             },
@@ -656,8 +698,9 @@ function readGraphVisibilityFromBrowserMemory(){
         tooltip: {
             enabled: false
         },
+        
     };
-
+    
     var L1WattChart = Highcharts.chart( graphIdArray[0], Highcharts.merge( gaugeOptions,
     {
         yAxis: {
@@ -689,7 +732,7 @@ function readGraphVisibilityFromBrowserMemory(){
     var L1AmperageChart = Highcharts.chart( graphIdArray[1], Highcharts.merge( gaugeOptionsAmperage, 
     {
         
-    }));
+    })); 
 
     var L1VoltageChart = Highcharts.chart( graphIdArray[2], Highcharts.merge( gaugeOptionsVoltage, 
     {
@@ -774,31 +817,16 @@ function readGraphVisibilityFromBrowserMemory(){
     Highcharts.AST.allowedTags.push('fa-calculator');
     Highcharts.AST.allowedAttributes.push('data-fa-transform');
 
-    L1AmperageChart.L1ATextCalc = L1AmperageChart.renderer.text( "" ,92, gaugeMinMaxYpos - 2,true)
+    L1AmperageChart.L1ATextCalc = L1AmperageChart.renderer.text( "" ,110, gaugeMinMaxYpos - 30,true)
         .css({
             fontWeight: 'bold',
             color: '#6E797C',
-            fontSize: '25px'
+            fontSize: '16px'
         })
         .add();
+    
 
-    L2AmperageChart.L2ATextCalc = L2AmperageChart.renderer.text( "" ,92, gaugeMinMaxYpos - 2,true)
-        .css({
-            fontWeight: 'bold',
-            color: '#6E797C',
-            fontSize: '25px'
-        })
-        .add();
-
-    L3AmperageChart.L3ATextCalc = L3AmperageChart.renderer.text( "" ,92, gaugeMinMaxYpos - 2,true)
-        .css({
-            fontWeight: 'bold',
-            color: '#6E797C',
-            fontSize: '25px'
-        })
-        .add();
-
-    L1AmperageChart.renderer.text('0',35, gaugeMinMaxYpos)
+    L2AmperageChart.L2ATextCalc = L2AmperageChart.renderer.text( "" ,110, gaugeMinMaxYpos - 30,true)
         .css({
             fontWeight: 'bold',
             color: '#6E797C',
@@ -806,7 +834,24 @@ function readGraphVisibilityFromBrowserMemory(){
         })
         .add();
 
-    L2AmperageChart.renderer.text('0',35, gaugeMinMaxYpos)
+    L3AmperageChart.L3ATextCalc = L3AmperageChart.renderer.text( "" ,110, gaugeMinMaxYpos - 30,true)
+        .css({
+            fontWeight: 'bold',
+            color: '#6E797C',
+            fontSize: '16px'
+        })
+        .add();
+
+
+    L1AmperageChart.renderer.text('0',40, gaugeMinMaxYpos )
+        .css({
+            fontWeight: 'bold',
+            color: '#6E797C',
+            fontSize: '16px'
+        })
+        .add();
+
+    L2AmperageChart.renderer.text('0',40, gaugeMinMaxYpos )
         .css({
             fontWeight: 'bold',
             color: '#6E797C',
@@ -815,7 +860,7 @@ function readGraphVisibilityFromBrowserMemory(){
         .add();
 
   
-    L3AmperageChart.renderer.text('0',35, gaugeMinMaxYpos)
+    L3AmperageChart.renderer.text('0',40, gaugeMinMaxYpos )
         .css({
             fontWeight: 'bold',
             color: '#6E797C',
@@ -823,7 +868,7 @@ function readGraphVisibilityFromBrowserMemory(){
         })
         .add();
 
-    L1AmperageChart.renderer.text( maxAmperageFromConfig, 220, gaugeMinMaxYpos )
+    L1AmperageChart.renderer.text( maxAmperageFromConfig, 220, gaugeMinMaxYpos  )
         .css({
             fontWeight: 'bold',
             color: '#6E797C',
@@ -839,7 +884,7 @@ function readGraphVisibilityFromBrowserMemory(){
         })
         .add();
     
-    L3AmperageChart.renderer.text( maxAmperageFromConfig, 220, gaugeMinMaxYpos)
+    L3AmperageChart.renderer.text( maxAmperageFromConfig, 220, gaugeMinMaxYpos  )
         .css({
             fontWeight: 'bold',
             color: '#6E797C',
@@ -848,7 +893,7 @@ function readGraphVisibilityFromBrowserMemory(){
         .add();
 
    
-    L1VoltageChart.renderer.text('200',35, gaugeMinMaxYpos)
+    L1VoltageChart.renderer.text('200',30, gaugeMinMaxYpos  )
         .css({
             fontWeight: 'bold',
             color: '#6E797C',
@@ -856,7 +901,7 @@ function readGraphVisibilityFromBrowserMemory(){
         })
         .add();
 
-    L1VoltageChart.renderer.text('260',220, gaugeMinMaxYpos)
+    L2VoltageChart.renderer.text('200',30, gaugeMinMaxYpos  )
         .css({
             fontWeight: 'bold',
             color: '#6E797C',
@@ -864,7 +909,7 @@ function readGraphVisibilityFromBrowserMemory(){
         })
         .add();
 
-    L2VoltageChart.renderer.text('200',35, gaugeMinMaxYpos)
+    L3VoltageChart.renderer.text('200',30, gaugeMinMaxYpos  )
         .css({
             fontWeight: 'bold',
             color: '#6E797C',
@@ -872,7 +917,8 @@ function readGraphVisibilityFromBrowserMemory(){
         })
         .add();
 
-    L2VoltageChart.renderer.text('260',220, gaugeMinMaxYpos)
+
+    L1VoltageChart.renderer.text('260',220, gaugeMinMaxYpos )
         .css({
             fontWeight: 'bold',
             color: '#6E797C',
@@ -880,7 +926,8 @@ function readGraphVisibilityFromBrowserMemory(){
         })
         .add();
 
-    L3VoltageChart.renderer.text('200',35, gaugeMinMaxYpos)
+
+    L2VoltageChart.renderer.text('260',220, gaugeMinMaxYpos )
         .css({
             fontWeight: 'bold',
             color: '#6E797C',
@@ -888,14 +935,66 @@ function readGraphVisibilityFromBrowserMemory(){
         })
         .add();
 
-    L3VoltageChart.renderer.text('260',220, gaugeMinMaxYpos)
+    L3VoltageChart.renderer.text('260',220, gaugeMinMaxYpos )
         .css({
             fontWeight: 'bold',
             color: '#6E797C',
             fontSize: '16px'
         })
         .add();
+   
+
+    L1WattChart.renderer.text('0',40, gaugeMinMaxYpos )
+        .css({
+            fontWeight: 'bold',
+            color: '#6E797C',
+            fontSize: '16px'
+        })
+        .add();
+    
+    L2WattChart.renderer.text('0',40, gaugeMinMaxYpos )
+        .css({
+            fontWeight: 'bold',
+            color: '#6E797C',
+            fontSize: '16px'
+        })
+        .add();
+    
+    L3WattChart.renderer.text('0',40, gaugeMinMaxYpos )
+        .css({
+            fontWeight: 'bold',
+            color: '#6E797C',
+            fontSize: '16px'
+        })
+        .add();
+
+    L1WattChart.renderer.text( maxWattFromConfig, 210, gaugeMinMaxYpos )
+        .css({
+            fontWeight: 'bold',
+            color: '#6E797C',
+            fontSize: '16px'
+        })
+        .add();
+    
+    L2WattChart.renderer.text( maxWattFromConfig, 210, gaugeMinMaxYpos )
+        .css({
+            fontWeight: 'bold',
+            color: '#6E797C',
+            fontSize: '16px'
+        })
+        .add();
+    
+    L3WattChart.renderer.text( maxWattFromConfig, 210, gaugeMinMaxYpos )
+        .css({
+            fontWeight: 'bold',
+            color: '#6E797C',
+            fontSize: '16px'
+        })
+        .add();
+
+    
    
 </script>
+
 </body>
 </html>

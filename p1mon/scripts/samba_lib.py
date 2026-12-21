@@ -38,6 +38,7 @@ class Samba:
 
         if fileshare_mode == FILESHARE_MODE_OFF:
             self.stop_server()
+            assert self.flog is not None
             self.flog.debug( __class__.__name__ + ":" + inspect.stack()[0][3] +  ": service gestopt." )
             return True
 
@@ -49,6 +50,7 @@ class Samba:
         if fileshare_mode == FILESHARE_MODE_DATA:
             buffer = buffer.replace( '###P1MONDATASHARE###', smbd_config_p1mon_data )
             buffer = buffer.replace( '###P1MONSHARE###', '' )
+            assert self.flog is not None
             self.flog.debug( __class__.__name__ + ":" + inspect.stack()[0][3] +  ": buffer =\n "  + buffer )
             if self.__write_buffer( buffer=buffer, file=SAMBA_CONFIG_FILE ) == False:
                 self.flog.error( __class__.__name__ + ":" + inspect.stack()[0][3] +  ": configuratie file fout voor de /data share." )
@@ -61,6 +63,7 @@ class Samba:
         if fileshare_mode == FILESHARE_MODE_DEV:
             buffer = buffer.replace( '###P1MONSHARE###', smbd_config_p1mon )
             buffer = buffer.replace( '###P1MONDATASHARE###', smbd_config_p1mon_data )
+            assert self.flog is not None
             self.flog.debug( __class__.__name__ + ":" + inspect.stack()[0][3] +  ": buffer =\n "  + buffer )
             
             if self.__write_buffer( buffer=buffer, file=SAMBA_CONFIG_FILE ) == False:
@@ -73,18 +76,21 @@ class Samba:
 
 
     def start_server( self ):
+        assert self.flog is not None
         self.flog.info( __class__.__name__ + ":" + inspect.stack()[0][3] +  ": " + "Server wordt gestart." )
         self.__run_process( cmd="start" )
         self.__run_process( cmd="start", service="nmbd" )
       
 
     def stop_server( self ):
+        assert self.flog is not None
         self.flog.info( __class__.__name__ + ":" + inspect.stack()[0][3] +  ": " + "Server wordt gestopt." )
         self.__run_process( cmd="stop" )
         self.__run_process( cmd="stop", service="nmbd" )
         
 
     def restart_server( self ):
+        assert self.flog is not None
         self.flog.info( __class__.__name__ + ":" + inspect.stack()[0][3] +  ": " + "Server wordt herstart." )
         self.__run_process( cmd="restart" )
         self.__run_process( cmd="restart", service="nmbd" )
@@ -94,6 +100,7 @@ class Samba:
         try:
             filesystem_lib.create_folder( SAMBA_PRIVATE_FOLDER )
         except Exception as e:
+            assert self.flog is not None
             self.flog.critical( __class__.__name__ + ":" + inspect.stack()[0][3] + ": samba folder " + SAMBA_PRIVATE_FOLDER + " kan niet worden aangemaakt. " + str(e.args) )
 
     ########################################################

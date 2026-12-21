@@ -23,15 +23,10 @@ def Main( argv ):
     my_pid = os.getpid()
 
     flog.info( "Start van programma met process id " + str(my_pid) )
-    flog.info( inspect.stack()[0][3] + ": wordt uitgevoerd als user -> " + pwd.getpwuid( os.getuid() ).pw_name )
+    flog.info( inspect.stack()[0][3] + ": wordt uitgevoerd als user -> " + pwd.getpwuid( os.getuid() ).pw_name ) # type: ignore
 
     parser = argparse.ArgumentParser(description='help informatie')
-    #parser = argparse.ArgumentParser(add_help=False) # suppress default UK help text
-
-    #parser.add_argument('-h', '--help', 
-    #    action='help', default=argparse.SUPPRESS,
-    #    help='Laat dit bericht zien en stop.')
-
+   
     parser.add_argument( '-e', '--enable',
         required=False,
         action="store_true",
@@ -70,7 +65,7 @@ def Main( argv ):
     if args.enable == True:
         try:
             flog.info( "enable gestart" )
-            socat = socat_lib.Socat(statusdb=rt_status_db, configdb=config_db, flog=flog)
+            socat = socat_lib.Socat(statusdb=rt_status_db, configdb=config_db, flog=flog) # type: ignore
             socat.enable_service()
         except Exception as e:
             flog.critical( inspect.stack()[0][3]+": socat service was niet te activeren " + str(e.args[0]))
@@ -81,7 +76,7 @@ def Main( argv ):
     if args.disable == True:
         try:
             flog.info( "disable gestart" )
-            socat = socat_lib.Socat( statusdb=rt_status_db, configdb=config_db, flog=flog )
+            socat = socat_lib.Socat( statusdb=rt_status_db, configdb=config_db, flog=flog ) # type: ignore
             socat.disable_service()
         except Exception as e:
             flog.critical( inspect.stack()[0][3]+": socat service was niet te deactiveren " + str(e.args[0]))
@@ -92,7 +87,7 @@ def Main( argv ):
     if args.succestimestamp == True:
         try:
             flog.info( "succestimestamp gestart" )
-            socat = socat_lib.Socat( statusdb=rt_status_db, configdb=config_db, flog=flog )
+            socat = socat_lib.Socat( statusdb=rt_status_db, configdb=config_db, flog=flog ) # type: ignore
             socat.set_succes_timestamp()
         except Exception as e:
             flog.critical( inspect.stack()[0][3]+": socat succesvolle start timestamp niet naar status database weg te schrijven" + str(e.args[0]))
@@ -121,8 +116,8 @@ if __name__ == "__main__":
         os.umask( 0o002 )
         filepath = const.DIR_FILELOG + prgname + ".log"
         try:
-            filesystem_lib.set_file_permissions( filepath=filepath, permissions='664' )
-            filesystem_lib.set_file_owners( filepath=filepath, owner_group='p1mon:p1mon' )
+            filesystem_lib.set_file_permissions( filepath=filepath, permissions='664' ) # type: ignore
+            filesystem_lib.set_file_owners( filepath=filepath, owner_group='p1mon:p1mon' ) # type: ignore
         except:
             pass # don nothing as when this fails, it still could work
 

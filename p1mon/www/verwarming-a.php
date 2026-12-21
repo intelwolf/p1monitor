@@ -77,11 +77,11 @@ function readJsonIndoorTemperature( cnt ){
         $("#tempChartOut").highcharts().redraw();
 
         //console.log( "in=" + GhistoryIn[GhistoryIn.length-1][1] + " out=" + GhistoryIn[GhistoryIn.length-1][2] )
-
-        var deltatemp = Math.abs( GhistoryIn[GhistoryIn.length-1][1] - GhistoryIn[GhistoryIn.length-1][2] ).toFixed(1);
-        //console.log( deltatemp )
-        $('#deltatemp').text( deltatemp );
-
+        
+        if ( GhistoryIn[GhistoryIn.length-1][1] !== undefined ){
+            var deltatemp = Math.abs( GhistoryIn[GhistoryIn.length-1][1] - GhistoryIn[GhistoryIn.length-1][2] ).toFixed(1);
+            $('#deltatemp').text( deltatemp );
+        }
       } catch(err) {}
    });
 }
@@ -106,6 +106,8 @@ function createChartIn() {
         text: null
         },
         chart: {
+            backgroundColor:"#ffffff",
+            plotBackgroundColor:"#ffffff",
             style: {
                 fontFamily: 'robotomedium',
                 fontSize: '14px'
@@ -125,8 +127,8 @@ function createChartIn() {
             size: 360,
             background: [{
                     backgroundColor: '#F5F5F5',
-                    borderWidth: 2,
-                    outerRadius: '78%',
+                    //borderWidth: 2,
+                    //outerRadius: '78%',
                     
                 }],
         }, {
@@ -138,22 +140,22 @@ function createChartIn() {
             background: [{
                     backgroundColor: '#F5F5F5',
                     borderWidth: 2,
-                    outerRadius: '78%'
+                    //outerRadius: '78%'
                 }],
         }],
         yAxis: [{
             //tickPositions: [-30, -20, -10, 0, 10, 20, 30, 40, 50, 60, 70, 80, 90],
             min: -30,
             max: 90,
-            //minorTickPosition: 'inside',
-            //minorTickLength: 30,
-            minorTickLength: 0,
-            //minorTickColor: '#F5F5F5',
-            //tickPosition: 'inside',
-            //tickLength: 35,
-            tickLength: 0,
-            //tickColor: '#F5F5F5',
-            //tickInterval: 10,
+            minorTickPosition: 'inside',
+            minorTickLength: 30,
+            minorTickLength: 10,
+            minorTickColor: '#6E797C',
+            tickPosition: 'inside',
+            tickLength: 35,
+            tickLength: 20,
+            tickColor: '#6E797C',
+            tickInterval: 10,
             labels: {
                 rotation: 'auto',
                 distance: 10,
@@ -164,15 +166,13 @@ function createChartIn() {
                 }
             },
             plotBands: [{
-                innerRadius: '80%',
-                outerRadius: '100%',
-                from: -30,
-                to: 90,
+                from: -40,
+                to: 100,
                 color: {
                     linearGradient:  { x1: 0, x2: 0, y1: 0, y2: 1 },
                     stops: [
-                    [0.4, '#55BF3B'], // green
-                    [0.5, '#DDDF0D'], // yellow
+                    [0.1, '#55BF3B'], // green
+                    [0.3, '#DDDF0D'], // yellow
                     [0.99, '#DF5353'] // red
                     ]
                 }
@@ -247,6 +247,8 @@ function createChartOut() {
         text: null
     },
     chart: {
+        backgroundColor:"#ffffff",
+        plotBackgroundColor:"#ffffff",
         style: {
             fontFamily: 'robotomedium',
             fontSize: '14px'
@@ -270,8 +272,8 @@ function createChartOut() {
 
         background: [{
             backgroundColor: '#F5F5F5',
-            borderWidth: 2,
-            outerRadius: '78%',
+            borderWidth: 0,
+            //outerRadius: '78%',
         }],
     }, {
         startAngle: -120,
@@ -285,51 +287,47 @@ function createChartOut() {
             outerRadius: '78%'
         }],
     }],
-    yAxis: [{
-        min: -30,
-        max: 90,
-
-        //minorTickPosition: 'inside',
-        //minorTickLength: 30,
-        minorTickLength: 0,
-        //minorTickColor: '#F5F5F5',
-
-        //tickPosition: 'inside',
-        //tickLength: 35,
-        tickLength: 0,
-        //tickColor: '#F5F5F5',
-        //tickInterval: 10,
-
-        labels: {
-            rotation: 'auto',
-            distance: 10,
-            format: '{value}°C',
-            style: {
-                color: '#6E797C',
-                fontSize:'15px'
-            }
-        },
-        plotBands: [{
-            innerRadius: '80%',
-            outerRadius: '100%',
-            from: -30,
-            to: 90,
-            color: {
-                linearGradient:  { x1: 0, x2: 0, y1: 0, y2: 1 },
-                stops: [
-                    [0.4, '#55BF3B'], // green
-                    [0.5, '#DDDF0D'], // yellow
+     yAxis: [{
+            //tickPositions: [-30, -20, -10, 0, 10, 20, 30, 40, 50, 60, 70, 80, 90],
+            min: -30,
+            max: 90,
+            minorTickPosition: 'inside',
+            minorTickLength: 30,
+            minorTickLength: 10,
+            minorTickColor: '#6E797C',
+            tickPosition: 'inside',
+            tickLength: 35,
+            tickLength: 20,
+            tickColor: '#6E797C',
+            tickInterval: 10,
+            labels: {
+                rotation: 'auto',
+                distance: 10,
+                format: '{value}°C',
+                style: {
+                    color: '#6E797C',
+                    fontSize:'15px'
+                }
+            },
+            plotBands: [{
+                from: -40,
+                to: 100,
+                color: {
+                    linearGradient:  { x1: 0, x2: 0, y1: 0, y2: 1 },
+                    stops: [
+                    [0.1, '#55BF3B'], // green
+                    [0.3, '#DDDF0D'], // yellow
                     [0.99, '#DF5353'] // red
-                ]
+                    ]
+                }
+                } 
+            ],
+            pane: 0,
+            title: {
+                text: '<span style="font-size:20px">' + ui_in_label + '<br></span>',
+                y: 120,
+                x: 0
             }
-            }
-        ],
-        pane: 0,
-        title: {
-          text: '<span style="font-size:20px">' + ui_uit_label + '<br></span>',
-          y: 120,
-          x: 0
-        }
         }
         ],
         plotOptions: {
@@ -376,6 +374,8 @@ function createChartOut() {
 function createChartGrafiek() { 
     $('#grafiekTemp').highcharts({
         chart: {
+            backgroundColor:"#ffffff",
+            plotBackgroundColor:"#ffffff",
             type: 'areasplinerange'
         },
         legend: { enabled: false },

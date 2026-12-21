@@ -6,7 +6,7 @@ include_once '/p1mon/www/util/textlib.php';
 function page_menu($id) {
     $noInetCheck = isInternetIPAllowed();
     $localip     = validLocalIpAdress(getClientIP());
-    $m0=$m1=$m2=$m3=$m4=$m5=$m6=$m7=$m8=$m9=$m10=$m11=$m12=$m13='';
+    $m0=$m1=$m2=$m3=$m4=$m5=$m6=$m7=$m8=$m9=$m10=$m11=$m12=$m13=$m14='';
 
     passwordSessionExpiredCheck();
 
@@ -52,6 +52,9 @@ function page_menu($id) {
             break;
         case 13: /* Statistics */
             $m13 = "menu-active";
+            break;
+        case 14: /* energy-tariff */
+            $m14 = "menu-active";
             break;
     }
 
@@ -184,6 +187,17 @@ function page_menu($id) {
         </a>"."\n";
     }
 
+    // energy tariff
+    if ( config_read( 234 ) == 1 ) {
+        $t=strIdx(779);
+        echo "<a title=\"$t\" id=\"menu14\" href=\"energy-tariff.php\">
+            <span class=\"fa-layers fa-gw frame-1-mid $m14\">
+                <i class=\"fas fa-signal\" data-fa-transform=\"grow-18\"></i>
+                <i class=\"fas fa-euro-sign\" data-fa-transform=\"grow-4 left-10 up-7\"></i>
+            </span>
+        </a>"."\n";
+    }
+
     // informatie pagina
     if ( config_read(22) == 1 ) {
         $t=ucfirst(strIdx(114));
@@ -194,7 +208,9 @@ function page_menu($id) {
         </a>"."\n";
     }
     
-    // tariff page
+
+    
+    // config page
     if($localip == True or $noInetCheck == True){
         $t=strIdx(115);
         echo "<a  title=\"$t\" id=\"menu2\" href=\"config-tarief.php\">
@@ -203,6 +219,7 @@ function page_menu($id) {
                       </span>
         </a>"."\n";
     }
+
 
     echo "</div>"."\n";
 

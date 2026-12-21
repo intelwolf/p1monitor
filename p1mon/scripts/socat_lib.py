@@ -21,6 +21,7 @@ socat_service_file_template =\
 [Unit]
 Description=Socat Serial Loopback
 After=network.target
+After=p1mon.service
 
 [Service]
 SuccessExitStatus=143
@@ -62,9 +63,9 @@ class Socat():
     def enable_service( self ):
         self._read_config_from_db()
         self._create_service_file_buffer()
-        self.tmp_service_file = filesystem_lib.generate_temp_filename() + SOCAT_TMP_EXT
+        self.tmp_service_file = filesystem_lib.generate_temp_filename() + SOCAT_TMP_EXT # type: ignore
         self._write_buffer()
-        filesystem_lib.move_file_for_root_user( 
+        filesystem_lib.move_file_for_root_user(  # type: ignore
             source_filepath=self.tmp_service_file, 
             destination_filepath=SOCATSERVICEFILE, 
             permissions='644', 
@@ -88,6 +89,7 @@ class Socat():
     ##################################################################
     def _set_status_timestamp_db( self, index=128 ):
         try:
+            assert self.statusdb is not None
             self.statusdb.timestamp( index, self.flog )
         except Exception as e:
             raise Exception( "status db timestamp fout " + str(e.args[0]) )
@@ -98,37 +100,38 @@ class Socat():
     #################################################################
     def _service_is_running( self ):
         r = process_lib.run_process(cms_str=SOCAT_IS_ACTIVE_COMMAND,use_shell=True,give_return_value=True,flog=self.flog,timeout=9)
-        if r[2] != 0:
-            raise Exception( SOCAT_IS_ACTIVE_COMMAND + " fout " + str(r[1].decode("utf-8").strip() ) )
+        if r[2] != 0: # type: ignore
+            raise Exception( SOCAT_IS_ACTIVE_COMMAND + " fout " + str(r[1].decode("utf-8").strip() ) ) # type: ignore
         else:
-            if str(r[0].decode("utf-8").strip()) == 'active':
+            if str(r[0].decode("utf-8").strip()) == 'active': # type: ignore
                 self.set_succes_timestamp()
 
     ###################################################################
     # run the set of systemd commands to enable and start the service #
     ###################################################################
     def _execute_commands( self, command_list=None ):
-        for cmd in command_list:
+        for cmd in command_list: # type: ignore
             r = process_lib.run_process(cms_str=cmd,use_shell=True,give_return_value=True,flog=self.flog,timeout=9)
-            if r[2] != 0:
-                raise Exception( cmd + " fout "  + str(r[1].decode("utf-8").strip() ) )
+            if r[2] != 0: # type: ignore
+                raise Exception( cmd + " fout "  + str(r[1].decode("utf-8").strip() ) ) # type: ignore
            
     ###################################################################
     # write the buffer to file                                        #
     ###################################################################
     def _write_buffer( self ):
         try:
-            fp = open( self.tmp_service_file, 'w')
+            fp = open( self.tmp_service_file, 'w') # type: ignore
             fp.write( self.buffer )
             fp.close()
         except Exception as e:
-            raise Exception( " tijdelijk config file schrijf fout, gestopt(" + self.tmp_service_file + ") melding:" + str( e.args ) )
+            raise Exception( " tijdelijk config file schrijf fout, gestopt(" + str(self.tmp_service_file) + ") melding:" + str( e.args ) )
 
     ###################################################################
     # read the config information from the config database            #
     ###################################################################
     def _read_config_from_db( self ):
         
+        assert self.configdb is not None
         _id, ip, _label = self.configdb.strget( 198, self.flog )
         if len( ip.strip() ) == 0:
             raise Exception( "SOC remote IP adres is niet te lezen of niet gezet" )
@@ -157,10 +160,11 @@ class Socat():
     # fields in the file                                              #
     ###################################################################
     def _create_service_file_buffer( self ):
+        assert self.flog is not None
         self.buffer = socat_service_file_template.replace( '###P1HEADER###', self._generate_header_string() )
         self.buffer = self.buffer.replace( '###SOCATDEVICE##'     , SOCATDEVICE )
-        self.buffer = self.buffer.replace( '###SOCATREMOTEIP###'  , self.socat_remote_ip )
-        self.buffer = self.buffer.replace( '###SOCATREMOTEPORT###', self.socat_remote_port )
+        self.buffer = self.buffer.replace( '###SOCATREMOTEIP###'  , self.socat_remote_ip ) # type: ignore
+        self.buffer = self.buffer.replace( '###SOCATREMOTEPORT###', self.socat_remote_port ) # type: ignore
         self.flog.debug( __class__.__name__  + ": service config buffer:\n" + str( self.buffer ) )
 
 

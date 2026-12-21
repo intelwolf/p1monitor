@@ -55,12 +55,15 @@ function readJsonApiSmartMeter( cnt ){
       try {
         var jsondata = JSON.parse(data); 
         var item;
-        GdataHourGas.length   = 0;
+        GdataHourGas.length = 0;
+
+      
         for (var j = jsondata.length; j > 0; j--){
             item = jsondata[ j-1 ];
             item[1] = item[1] * 1000; // highchart likes millisecs.
             if ( Gaverage_gas_value > 0 && predictionInOn == 1 && j==1  ) { 
                 //console.log (" push it " + Gaverage_gas_value)
+               
                 GdataHourGas.push ( [item[1], Gaverage_gas_value ]);
             } else {
                 GdataHourGas.push ( [item[1], item[10] ]);
@@ -83,9 +86,6 @@ function readJsonApiHistoryDay(){
     $.getScript( "/api/v1/powergas/day?limit=1", function( data, textStatus, jqxhr ) {
       try {
         var jsondata = JSON.parse( data ); 
-        //var point = $("#dailyuse").highcharts().series[0].points[0];
-        //point.update( jsondata[0][9], true, true, true );
-
         var point = $("#dailyuse").highcharts().series[0].points[0];
         point.update( parseFloat( jsondata[0][9] ), true, true, true );
 
@@ -162,7 +162,9 @@ function readJsonApiFinancial(){
 function createChartVerbruikGrafiek() {
     $("#gasMeterGrafiekVerbruik").highcharts({
     chart: {
-        type: "areaspline",
+        backgroundColor:"#ffffff",
+        plotBackgroundColor:"#ffffff",
+        type:"areaspline",
         spacingLeft: 44
     },
     legend: {
@@ -241,25 +243,27 @@ function createChartVerbruikGrafiek() {
 function createDailytUseChart() {
     $("#dailyuse").highcharts({
         chart: {
+            backgroundColor:"#ffffff",
+            plotBackgroundColor:"#ffffff",
             type: "solidgauge",
             width: 330,
             height: 200,
-            margin: [-10, 0, 0, 0]
+            margin: [0, 0, 0, -26]
         },
         title: null,
         credits: {
             enabled: false
         },
         pane: {
+            innerSize: '60%',
             center: ["50%", "85%"],
             size: "150%",
             startAngle: -90,
             endAngle: 90,
             background: {
-                backgroundColor: "#F5F5F5",
-                innerRadius: "60%",
-                outerRadius: "100%",
-                shape: "arc"
+                backgroundColor: '#f4f0f0',
+                borderColor: '#6E797C',
+                borderWidth: 1
             }
         },
         tooltip: {
@@ -269,35 +273,40 @@ function createDailytUseChart() {
             max: dayGasUsageMaxValue,
             min: 0,
             stops: [
-                [0.1, "#55BF3B"], // green
-                [0.5, "#DDDF0D"], // yellow
-                [0.9, "#DF5353"] // red
+                [0.1, "#55BF3B"], 
+                [0.5, "#DDDF0D"], 
+                [0.9, "#DF5353"] 
             ],
-            lineWidth: 0,
-            minorTickInterval: null,
-            tickPixelInterval: 500,
-            tickAmount: 0,
-            tickWidth: 0,
+            minorTickPosition: 'inside',
+            minorTickLength: 30,
+            minorTickColor: '#6E797C',
+            minorTickInterval: 0.1, 
+            tickPosition: 'inside',
+            tickLength: 35,
+            tickColor: '#6E797C',
+            tickInterval: 0.5,
+            zIndex: 100,
+            offset: -5,
             title: {
-            y: 30,
-            useHTML: false,
-            text: "m<sup>3</sup>/dag",
-            style: {
-                color: "#6E797C",
-                fontWeight: "bold",
-                fontSize: "26px"
-            },
+                y:45,
+                text: "kWh",
+                style: {
+                    color: "#6E797C",
+                    fontWeight: "bold",
+                    fontSize: "24px"
+                },
         },
         labels: {
+            format: '{value:.0f}',
             style: {
                 color: "#6E797C",
                 fontWeight: "bold",
-                fontSize: "28px"
+                fontSize: "24px"
             },
-            y: 30,
+            y: 25,
             x: 0,
             align: "center",
-            distance: -30
+            distance: -35
             }
         },
         series: [{
@@ -327,6 +336,8 @@ function createDailytUseChart() {
 function creatCurrentUseChart() { 
     $("#currentuse").highcharts({
     chart: {
+        backgroundColor:"#ffffff",
+        plotBackgroundColor:"#ffffff",
         type: "solidgauge",
         width: 600,
         height: 310,
@@ -337,20 +348,21 @@ function creatCurrentUseChart() {
         enabled: false
     },
     pane: {
+        innerSize: '60%',
         center: ["50%", "85%"],
-        size: "165%",
+        size: "150%",
         startAngle: -90,
         endAngle: 90,
         background: {
-            backgroundColor: "#F5F5F5",
-            innerRadius: "60%",
-            outerRadius: "100%",
-        shape: "arc"
+            backgroundColor: '#f4f0f0',
+            borderColor: '#6E797C',
+            borderWidth: 1
         }
     },
     tooltip: {
         enabled: false
     },
+    /*
     yAxis: {
         max: currentGasUsageMaxValue,
         min: currentGasUsageMinValue,
@@ -389,6 +401,49 @@ function creatCurrentUseChart() {
                 distance: -50
             }
         },
+    */
+   yAxis: {
+        max: currentGasUsageMaxValue,
+        min: currentGasUsageMinValue,
+        stops: [
+            [0.1, "#55BF3B"], // green
+            [0.5, "#DDDF0D"], // yellow
+            [0.9, "#DF5353"]  // red
+        ],
+        
+        minorTickPosition: 'inside',
+        minorTickLength: 30,
+        minorTickColor: '#6E797C',
+        minorTickInterval: 0.2, 
+      
+        tickPosition: 'inside',
+        tickLength: 60,
+        tickColor: '#6E797C',
+        tickInterval: 1,
+        zIndex: 100,
+        offset: -5,
+        title: {
+            y: 70,
+            text: "m<sup>3</sup>/uur",
+            style: {
+                color: "#6E797C",
+                    fontWeight: "bold",
+                    fontSize: "60px"
+                },
+        },
+        labels: {
+            color: "#6E797C",
+            format: '{value:.0f}',
+            style: {
+                color: "#6E797C",
+                fontWeight: "bold",
+                fontSize: "24px"
+            },
+            y: 0,
+            x: 0,
+            align: "center",
+        }
+    },
         series: [{
             animation: true,
             dataLabels: {
@@ -437,6 +492,40 @@ $(function () {
     creatCurrentUseChart();
     createDailytUseChart();
     createChartVerbruikGrafiek();
+
+    var chart = $("#currentuse").highcharts(); 
+    chart.renderer.text( currentGasUsageMinValue.toString() ,90, 290, true)
+        .css({
+            fontWeight: 'bold',
+            color: '#6E797C',
+            fontSize: '32px'
+    })
+    .add();
+    chart.renderer.text( currentGasUsageMaxValue.toString() ,440, 290, true)
+        .css({
+            fontWeight: 'bold',
+            color: '#6E797C',
+            fontSize: '32px'
+    })
+    .add();
+
+    var chart = $("#dailyuse").highcharts(); 
+    chart.renderer.text( "0" ,25, 195, true)
+        .css({
+            fontWeight: 'bold',
+            color: '#6E797C',
+            fontSize: '32px'
+    })
+    .add();
+    chart.renderer.text( dayGasUsageMaxValue.toString() ,255, 195, true)
+        .css({
+            fontWeight: 'bold',
+            color: '#6E797C',
+            fontSize: '32px'
+    })
+    .add();
+
+
     $('#dailycost').removeClass('display-none');
     screenSaver( <?php echo config_read(79);?> ); // to enable screensaver for this screen.
     secs = 0;

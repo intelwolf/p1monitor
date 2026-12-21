@@ -1,5 +1,5 @@
 ####################################################################
-# shared lib for filessytem util                                   #
+# shared lib for filesystem util                                   #
 # some functions need sudo rights                                  #
 ####################################################################
 
@@ -245,11 +245,11 @@ def move_file_for_root_user( source_filepath=None, destination_filepath=None , p
         give_return_value=True,
         flog=flog 
     )
-    if r[2] > 0:
+    if r[2] > 0: # type: ignore
         raise Exception ( "file rechten fout. " + destination_filepath ) # type: ignore
 
 ######################################################
-# get the size of used filepath values are retured   #
+# get the size of used filepath values are returned  #
 # in the dict.                                       #
 ######################################################
 def filepath_use( filepath, unit='B' ):
