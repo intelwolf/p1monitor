@@ -113,7 +113,7 @@ if ( isset( $_POST["SE_oauth_client_id"] ) || isset( $_POST["SE_oauth_redirect"]
 
     if ( ( $o_client !== '' && ! oauthValidClientId( $o_client ) ) || ( $o_redir !== '' && ! oauthValidRedirect( $o_redir ) ) || strlen( (string) $o_secret ) > 300 ) {
         $err_cnt += 1;
-        $err_str  = strIdx( 796 );
+        $err_str  = strIdx( 830 );
     } else {
         $err_cnt += solarConfigSet( 901, $o_client, 'SolarEdge API V2 OAuth client ID.' );
         $err_cnt += solarConfigSet( 903, $o_redir,  'SolarEdge API V2 OAuth redirect URI.' );
@@ -129,10 +129,10 @@ if ( isset( $_POST["SE_oauth_client_id"] ) || isset( $_POST["SE_oauth_redirect"]
             $o_code = oauthParsePastedUrl( $o_pasted );
             if ( $o_code === false ) {
                 $err_cnt += 1;
-                $err_str  = strIdx( 798 );
+                $err_str  = strIdx( 832 );
             } elseif ( $o_client === '' || $o_redir === '' || ( $o_secret === '' && trim( (string) config_read( 902 ) ) === '' ) ) {
                 $err_cnt += 1;
-                $err_str  = strIdx( 797 );
+                $err_str  = strIdx( 831 );
             } else {
                 $err_cnt += solarConfigSet( 904, $o_code, 'SolarEdge API V2 OAuth autorisatiecode en site id, tijdelijk (code|site id).' );
                 $err_cnt += solarConfigSet( 905, '1',     'SolarEdge API V2 OAuth koppeling uitvoeren (1/0).' );
@@ -258,15 +258,15 @@ $oauth_login_url   = oauthLoginUrl( trim( (string) config_read( 901 ) ), trim( (
 // status line: config item 906 is 'time|OK|site 123' or 'time|ERROR|text', written by P1SolarEdgeSetup.py --oauthexchange
 $oauth_result_raw   = explode( '|', (string) config_read( 906 ), 3 );
 $oauth_status_class = '';
-$oauth_status_text  = strIdx( 809 );
+$oauth_status_text  = strIdx( 843 );
 if ( count( $oauth_result_raw ) >= 2 && $oauth_result_raw[0] !== '' ) {
     $oauth_extra = ( isset( $oauth_result_raw[2] ) && $oauth_result_raw[2] !== '' ) ? ' - ' . $oauth_result_raw[2] : '';
     if ( $oauth_result_raw[1] === 'OK' ) {
         $oauth_status_class = 'color-ok';
-        $oauth_status_text  = '&#10003; ' . strIdx( 810 ) . ' - ' . htmlspecialchars( $oauth_result_raw[0] . $oauth_extra, ENT_QUOTES );
+        $oauth_status_text  = '&#10003; ' . strIdx( 844 ) . ' - ' . htmlspecialchars( $oauth_result_raw[0] . $oauth_extra, ENT_QUOTES );
     } else {
         $oauth_status_class = 'color-error';
-        $oauth_status_text  = '&#10007; ' . strIdx( 811 ) . ' - ' . htmlspecialchars( $oauth_result_raw[0] . $oauth_extra, ENT_QUOTES );
+        $oauth_status_text  = '&#10007; ' . strIdx( 845 ) . ' - ' . htmlspecialchars( $oauth_result_raw[0] . $oauth_extra, ENT_QUOTES );
     }
 }
 $lean_mode         = config_read( 909 );
@@ -347,12 +347,17 @@ function readJsonApiStatus(){
 // has 2000 credits a month. These are estimates, the same numbers that the  #
 // reader and the setup script (--reloadsites --dryrun) work with.           #
 // ###########################################################################
-var txt_credits = '<?php echo strIdx( 788 );?>';
-var txt_warning = '<?php echo strIdx( 795 );?>';
-var txt_confirm = '<?php echo strIdx( 800 );?>';
-var txt_go_on   = '<?php echo strIdx( 801 );?>';
-var txt_oauth_ok   = '<?php echo strIdx( 810 );?>';
-var txt_oauth_fail = '<?php echo strIdx( 811 );?>';
+var txt_credits = '<?php echo strIdx( 822 );?>';
+var txt_warning = '<?php echo strIdx( 829 );?>';
+var txt_confirm = '<?php echo strIdx( 834 );?>';
+var txt_go_on   = '<?php echo strIdx( 835 );?>';
+var txt_oauth_ok   = '<?php echo strIdx( 844 );?>';
+var txt_oauth_fail = '<?php echo strIdx( 845 );?>';
+var txt_cr_of      = <?php echo json_encode( html_entity_decode( strIdx( 855 ), ENT_QUOTES, 'UTF-8' ) );?>;
+var txt_cr_enough  = <?php echo json_encode( html_entity_decode( strIdx( 851 ), ENT_QUOTES, 'UTF-8' ) );?>;
+var txt_cr_short   = <?php echo json_encode( html_entity_decode( strIdx( 852 ), ENT_QUOTES, 'UTF-8' ) );?>;
+var txt_cr_empty   = <?php echo json_encode( html_entity_decode( strIdx( 853 ), ENT_QUOTES, 'UTF-8' ) );?>;
+var txt_cr_updated = <?php echo json_encode( html_entity_decode( strIdx( 857 ), ENT_QUOTES, 'UTF-8' ) );?>;
 
 function solarEdgeSites() {
     var rows = [], count = 0, first = null;
@@ -437,6 +442,34 @@ function readOauthResult() {
     });
 }
 
+// SolarEdge API credit balance, JSON in config item 910, written by the reader and the setup script.
+function creditDate( text ) {
+    var d = new Date( String( text ).replace( /\.\d+/, '' ) );
+    if ( isNaN( d.getTime() ) ) return String( text ).substring( 0, 10 );
+    return d.getFullYear() + '-' + ( '0' + ( d.getMonth() + 1 ) ).slice( -2 ) + '-' + ( '0' + d.getDate() ).slice( -2 );
+}
+
+function readCredits() {
+    $.getScript( "/api/v1/configuration/910", function( data, textStatus, jqxhr ) {
+        try {
+            var c = JSON.parse( String( JSON.parse( data )[0][1] ) );
+            var balance = c.remaining + ' ' + txt_cr_of + ' ' + c.allocated + ( c.tier ? ' (' + c.tier + ')' : '' );
+            if ( c.overage > 0 ) balance += ', overage ' + c.overage;
+            $('#credit_remaining').text( balance + ' - ' + txt_cr_updated + ' ' + c.updated );
+            $('#credit_consumed').text( c.consumed );
+            $('#credit_cycle').text( creditDate( c.cycleStart ) + ' - ' + creditDate( c.cycleEnd ) );
+
+            var depletion = String( c.projectedDepletionDate ).substring( 0, 10 );
+            var empty     = c.remaining <= 0;
+            var short_of  = !empty && depletion !== '' && depletion < String( c.cycleEnd ).substring( 0, 10 );
+            $('#credit_forecast').text( empty ? txt_cr_empty : ( short_of ? txt_cr_short + ' ' + depletion : txt_cr_enough ) );
+            $('#credit_forecast').toggleClass( 'color-error', empty );
+            $('#credit_forecast').toggleClass( 'color-warning', short_of );
+            $('#credit_forecast').toggleClass( 'color-ok', !empty && !short_of );
+        } catch(err) {} // nothing stored yet
+    });
+}
+
 function LoadData() {
     clearTimeout(initloadtimer);
 
@@ -445,6 +478,7 @@ function LoadData() {
     }
     readJsonApiStatus();
     readOauthResult();
+    readCredits();
     updateEstimates();
     initloadtimer = setInterval(function(){ LoadData();}, 1000 );
 }
@@ -573,42 +607,42 @@ function setDbAttributeActive( site_id, cell , attr ) {
                                         .oauth-box .oauth-link   { display: inline-block; margin: 4px 0; padding: 6px 12px; border: 1px solid; border-radius: 3px; text-decoration: none; }
                                     </style>
                                     <div class="frame-4-top">
-                                            <span class="text-15"><?php echo strIdx( 775 );?></span>
+                                            <span class="text-15"><?php echo strIdx( 809 );?></span>
                                     </div>
                                     <div class="frame-4-bot oauth-box">
-                                            <div class="oauth-intro text-10"><?php echo strIdx( 782 );?></div>
+                                            <div class="oauth-intro text-10"><?php echo strIdx( 816 );?></div>
                                             <div class="oauth-status text-10"><span id="oauth_status" class="<?php echo $oauth_status_class;?>"><?php echo $oauth_status_text;?></span></div>
 
                                             <details <?php if ( $oauth_status_class !== 'color-ok' ) { echo 'open'; } ?>>
-                                            <summary class="text-10"><?php echo strIdx( 812 );?></summary>
-                                            <div class="oauth-step oauth-first text-10"><?php echo strIdx( 802 );?></div>
-                                            <div class="oauth-help text-10"><?php echo strIdx( 805 );?></div>
+                                            <summary class="text-10"><?php echo strIdx( 846 );?></summary>
+                                            <div class="oauth-step oauth-first text-10"><?php echo strIdx( 836 );?></div>
+                                            <div class="oauth-help text-10"><?php echo strIdx( 839 );?></div>
                                             <div class="oauth-row">
-                                                <div class="oauth-label"><i class="pad-7 text-10 fas fa-id-card"></i><label class="text-10" for="SE_oauth_client_id"><?php echo strIdx( 776 );?></label></div>
+                                                <div class="oauth-label"><i class="pad-7 text-10 fas fa-id-card"></i><label class="text-10" for="SE_oauth_client_id"><?php echo strIdx( 810 );?></label></div>
                                                 <input class="input-10 color-settings color-input-back" id="SE_oauth_client_id" name="SE_oauth_client_id" type="text" maxlength="200" autocomplete="off" value="<?php echo $oauth_client_id;?>">
                                             </div>
                                             <div class="oauth-row">
-                                                <div class="oauth-label"><i class="pad-7 text-10 fas fa-lock"></i><label class="text-10" for="SE_oauth_secret"><?php echo strIdx( 777 );?></label></div>
+                                                <div class="oauth-label"><i class="pad-7 text-10 fas fa-lock"></i><label class="text-10" for="SE_oauth_secret"><?php echo strIdx( 811 );?></label></div>
                                                 <input class="input-10 color-settings color-input-back" id="SE_oauth_secret" name="SE_oauth_secret" type="password" maxlength="300" autocomplete="new-password" value="">
                                                 <span onclick="toggelPasswordVisibility('SE_oauth_secret')" class="pad-1 cursor-pointer"><i class="color-menu pad-7 fas fa-eye"></i></span>
                                             </div>
                                             <div class="oauth-row">
-                                                <div class="oauth-label"><i class="pad-7 text-10 fas fa-link"></i><label class="text-10" for="SE_oauth_redirect"><?php echo strIdx( 778 );?></label></div>
+                                                <div class="oauth-label"><i class="pad-7 text-10 fas fa-link"></i><label class="text-10" for="SE_oauth_redirect"><?php echo strIdx( 812 );?></label></div>
                                                 <input class="input-10 color-settings color-input-back" id="SE_oauth_redirect" name="SE_oauth_redirect" type="text" maxlength="300" autocomplete="off" value="<?php echo $oauth_redirect;?>">
                                             </div>
 
-                                            <div class="oauth-step text-10"><?php echo strIdx( 803 );?></div>
-                                            <div class="oauth-help text-10"><?php echo strIdx( 806 );?></div>
+                                            <div class="oauth-step text-10"><?php echo strIdx( 837 );?></div>
+                                            <div class="oauth-help text-10"><?php echo strIdx( 840 );?></div>
                                             <?php if ( $oauth_login_url !== '' ) { ?>
-                                            <a id="oauth_login_link" class="oauth-link color-menu" href="<?php echo htmlspecialchars( $oauth_login_url, ENT_QUOTES );?>" target="_blank" rel="noopener noreferrer"><i class="fas fa-external-link-alt"></i>&nbsp;<?php echo strIdx( 779 );?></a>
+                                            <a id="oauth_login_link" class="oauth-link color-menu" href="<?php echo htmlspecialchars( $oauth_login_url, ENT_QUOTES );?>" target="_blank" rel="noopener noreferrer"><i class="fas fa-external-link-alt"></i>&nbsp;<?php echo strIdx( 813 );?></a>
                                             <?php } else { ?>
-                                            <div id="oauth_login_hint" class="oauth-help text-10"><i class="pad-7 fas fa-info-circle"></i><?php echo strIdx( 807 );?></div>
+                                            <div id="oauth_login_hint" class="oauth-help text-10"><i class="pad-7 fas fa-info-circle"></i><?php echo strIdx( 841 );?></div>
                                             <?php } ?>
 
-                                            <div class="oauth-step text-10"><?php echo strIdx( 804 );?></div>
-                                            <div class="oauth-help text-10"><?php echo strIdx( 808 );?></div>
+                                            <div class="oauth-step text-10"><?php echo strIdx( 838 );?></div>
+                                            <div class="oauth-help text-10"><?php echo strIdx( 842 );?></div>
                                             <div class="oauth-row">
-                                                <div class="oauth-label"><i class="pad-7 text-10 fas fa-paste"></i><label class="text-10" for="SE_oauth_pasted"><?php echo strIdx( 780 );?></label></div>
+                                                <div class="oauth-label"><i class="pad-7 text-10 fas fa-paste"></i><label class="text-10" for="SE_oauth_pasted"><?php echo strIdx( 814 );?></label></div>
                                                 <input class="input-10 color-settings color-input-back" id="SE_oauth_pasted" name="SE_oauth_pasted" type="text" maxlength="600" autocomplete="off" placeholder="https://...?code=..." value="">
                                             </div>
                                             </details>
@@ -656,31 +690,31 @@ function setDbAttributeActive( site_id, cell , attr ) {
                                                         <input class="cursor-pointer" id="fs_rb_solaredge_smart_api_off" name="fs_rb_smart_api" type="radio" value="0" <?php if ( config_read( 146 ) == 0 ) { echo 'checked'; }?>><?php echo $sw_off ?>
                                                     </div>
                                                 </div>
-                                                <div class="rTableRow" title="<?php echo strIdx( 792 );?>">
+                                                <div class="rTableRow" title="<?php echo strIdx( 826 );?>">
                                                     <div class="rTableCell">
                                                         <i class="pad-7 text-10 fas fa-toggle-off"></i>
-                                                        <label class="text-10"><?php echo strIdx( 791 );?></label>
+                                                        <label class="text-10"><?php echo strIdx( 825 );?></label>
                                                     </div>
                                                     <div class="rTableCell">
                                                         <input class="cursor-pointer" id="fs_rb_solaredge_lean_on"  name="fs_rb_solaredge_lean" type="radio" value="1" <?php if ( $lean_mode == 1 ) { echo 'checked'; }?>><?php echo $sw_on ?>
                                                         <input class="cursor-pointer" id="fs_rb_solaredge_lean_off" name="fs_rb_solaredge_lean" type="radio" value="0" <?php if ( $lean_mode == 0 ) { echo 'checked'; }?>><?php echo $sw_off ?>
                                                     </div>
                                                 </div>
-                                                <div class="rTableRow" title="<?php echo strIdx( 793 );?>">
+                                                <div class="rTableRow" title="<?php echo strIdx( 827 );?>">
                                                     <div class="rTableCell">
                                                         <i class="pad-7 text-10 far fa-clock"></i>
-                                                        <label class="text-10"><?php echo strIdx( 789 );?></label>
+                                                        <label class="text-10"><?php echo strIdx( 823 );?></label>
                                                     </div>
                                                     <div class="rTableCell">
                                                         <select name="solaredge_poll_interval" id="solaredge_poll_interval" class="select-7 color-menu color-input-back cursor-pointer">
-                                                            <?php selectorNumbers( array( 30, 45, 60, 90, 120, 180, 240, 360, 720 ), $poll_interval, strIdx( 790 ), '' ); ?>
+                                                            <?php selectorNumbers( array( 30, 45, 60, 90, 120, 180, 240, 360, 720 ), $poll_interval, strIdx( 824 ), '' ); ?>
                                                         </select>
                                                     </div>
                                                 </div>
-                                                <div class="rTableRow" title="<?php echo strIdx( 793 );?>">
+                                                <div class="rTableRow" title="<?php echo strIdx( 827 );?>">
                                                     <div class="rTableCell">
                                                         <i class="pad-7 text-10 fas fa-calculator"></i>
-                                                        <label class="text-10"><?php echo strIdx( 794 );?></label>
+                                                        <label class="text-10"><?php echo strIdx( 828 );?></label>
                                                     </div>
                                                     <div id="solar_credit_month" class="rTableCell text-10"></div>
                                                 </div>
@@ -694,14 +728,14 @@ function setDbAttributeActive( site_id, cell , attr ) {
                                                         <input class="cursor-pointer" id="fs_rb_solaredge_reload_off" name="fs_rb_solaredge_reload" type="radio" value="0" checked ><?php echo $sw_off ?>
                                                     </div>
                                                 </div>
-                                                <div class="rTableRow" title="<?php echo strIdx( 786 );?>">
+                                                <div class="rTableRow" title="<?php echo strIdx( 820 );?>">
                                                     <div class="rTableCell">
                                                         <i class="pad-7 text-10 fas fa-calendar-alt"></i>
-                                                        <label class="text-10"><?php echo strIdx( 783 );?></label>
+                                                        <label class="text-10"><?php echo strIdx( 817 );?></label>
                                                     </div>
                                                     <div class="rTableCell">
                                                         <select name="solaredge_reload_days" id="solaredge_reload_days" class="select-7 color-menu color-input-back cursor-pointer">
-                                                            <?php selectorNumbers( array( 31, 90, 180, 365, 0 ), $reload_days, strIdx( 784 ), strIdx( 785 ) ); ?>
+                                                            <?php selectorNumbers( array( 31, 90, 180, 365, 0 ), $reload_days, strIdx( 818 ), strIdx( 819 ) ); ?>
                                                         </select>
                                                         <span id="solar_credit_reload" class="text-10"></span>
                                                     </div>
@@ -782,6 +816,42 @@ function setDbAttributeActive( site_id, cell , attr ) {
                                             <div id="api_failed_timestamp" class="rTableCell text-10">
                                                 ??-??-?? ??:??:??
                                             </div>
+                                        </div>
+                                    </div>
+                                    <div class="rTable">
+                                        <div class="rTableRow" title="<?php echo strIdx( 856 );?>">
+                                            <div class="rTableCell width-290">
+                                                <i class="pad-7 text-10 fas fa-coins"></i>
+                                                <label class="text-10"><?php echo strIdx( 847 );?></label>
+                                            </div>
+                                            <div id="credit_remaining" class="rTableCell text-10"><?php echo strIdx( 854 );?></div>
+                                        </div>
+                                    </div>
+                                    <div class="rTable">
+                                        <div class="rTableRow" title="<?php echo strIdx( 856 );?>">
+                                            <div class="rTableCell width-290">
+                                                <i class="pad-7 text-10 fas fa-chart-line"></i>
+                                                <label class="text-10"><?php echo strIdx( 848 );?></label>
+                                            </div>
+                                            <div id="credit_consumed" class="rTableCell text-10">-</div>
+                                        </div>
+                                    </div>
+                                    <div class="rTable">
+                                        <div class="rTableRow" title="<?php echo strIdx( 856 );?>">
+                                            <div class="rTableCell width-290">
+                                                <i class="pad-7 text-10 far fa-calendar-alt"></i>
+                                                <label class="text-10"><?php echo strIdx( 849 );?></label>
+                                            </div>
+                                            <div id="credit_cycle" class="rTableCell text-10">-</div>
+                                        </div>
+                                    </div>
+                                    <div class="rTable">
+                                        <div class="rTableRow" title="<?php echo strIdx( 856 );?>">
+                                            <div class="rTableCell width-290">
+                                                <i class="pad-7 text-10 fas fa-hourglass-half"></i>
+                                                <label class="text-10"><?php echo strIdx( 850 );?></label>
+                                            </div>
+                                            <div id="credit_forecast" class="rTableCell text-10">-</div>
                                         </div>
                                     </div>
                                     <p></p>   

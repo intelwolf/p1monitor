@@ -1270,10 +1270,10 @@ $arr = array (
     'La température moyenne de la pièce comme température de référence (0-99 degrés Celsius). On utilise des degrés-jours pondérés. Les degrés-jours sont multipliés par un facteur de pondération. D&apos;avril à septembre : 0,8 , de mars à octobre : 1,0 et de novembre à février : 1.1'
 ),
 /* 330 */ array(
-    'vandaag','today','aujourd&apos;hui'
+    "vandaag","today","maintenant"
 ),
 /* 331 */ array(
-    'gisteren','yesterday','d&apos;hier'
+    'gisteren','yesterday','veille'
 ),
 /* 332 */ array(
     'morgen','tomorrow','demain'
@@ -2192,7 +2192,7 @@ $arr = array (
     'Wifi ESSID','Wi-Fi ESSID','Wi-Fi ESSID'
 ),
 /* 604 */ array(
-    'WifI IP-adres:','Wi-Fi IP address','adresse IP Wi-Fi'
+    'WifI IP-adres','Wi-Fi IP address','adresse IP Wi-Fi'
 ),
 /* 605 */ array(
     'Wifi MAC adres','Wi-Fi MAC address','adresse MAC du Wi-Fi'
@@ -2204,9 +2204,7 @@ $arr = array (
     'nee','no','non'
 ),
 /* 608 */ array(
-    'laaste update dynamische tarieven',
-    'last update dynamic tariffs',
-    'dernière mise à jour tarifs dynamiques'
+    'laaste update dynamische tarieven', 'last update dynamic tariffs', 'dernière mise à jour tarifs dynamiques'
 ),
 /* 609 */ array(
     'zwak','weak','faible'
@@ -2737,122 +2735,269 @@ Pour la consommation : avec un prix du kWh négatif, le tarif rapporte de l'arge
     'besturingssysteem beschrijving','operating system description',"description système d'exploitation"
 ),
 /* 774 */ array(
-    '','',''
+    'multicast DNS naam (mDNS)','multicast DNS name (mDNS)','Nom DNS multicast (mDNS)'
+),
+/* 775 */ array(
+    'de DNS naam die in de browser of app gebruikt kan worden, standaard is dit p1monitor. De extentie .local moet niet ingevuld worden.',
+    'the DNS name that can be used in the browser or app; by default, this is p1monitor. The .local extension should not be entered.',
+    "Le nom DNS qui peut être utilisé dans le navigateur. Ou app par défaut, il s'agit de p1monitor. L'extension .local ne doit pas être saisie."
+),
+/* 776 */ array(
+     'verzenden p1 telegram','send p1 telegram',"envoyer télégramme P1"
+),
+/* 777 */ array(
+    'energieprijzen start','energy prices start',"les prix de l'énergie commencent"
+),
+/* 778 */ array(
+     'laatste update energietarieven', 'last update energy rates', "dernière mise à jour sur les tarifs d'énergie"
+),
+/* 779 */ array(
+    'energietarieven', 'energy rates', "tarifs d'énergie"
+),
+/* 780 */ array(
+    "Sla de tariefgegevens van vandaag en morgen op in de database. Dit gebeurt onafhankelijk van of dat de UI is geactiveerd. De gegevens worden, indien beschikbaar, iedere 15 minuten opgeslagen. Ze blijven vervolgens 1096 dagen (3 jaar) bewaard.",
+    "Store today's and tomorrow's tariff data in the database. This is done independently of whether the UI is enabled. The data is stored every 15 minutes, where available, and retained for 1,096 days (3 years).", 
+    "Enregistrez les données tarifaires d’aujourd’hui et de demain dans la base de données. Cette opération est effectuée indépendamment de l’activation ou non de l’interface utilisateur (UI). Les données sont enregistrées toutes les 15 minutes, lorsqu’elles sont disponibles, et conservées pendant 1 096 jours (3 ans)."
+),
+/* 781 */ array(
+    "lokaal bestanden delen", "sharing files locally", "partage de fichiers en local"
+),
+/* 782 */ array(
+    'ontwikkeling', 'development', "développement"
+),
+/* 783 */ array(
+    'database wissen', 'delete database', "effacer la base de données"
+),
+/* 784 */ array(
+    'dropBox API configuratie', 'dropbox API configuration', "configuration de l'API Dropbox"
+),
+/* 785 */ array(
+    '1: DropBox authenticatie code opvragen.', '1: Request a Dropbox authentication code.', "1: Demander un code d'authentification Dropbox."
+),
+/* 786 */ array(
+    '2: Knip en plak de code van Dropbox hier en sla deze op.', 
+    '2: Copy and paste the code from Dropbox here and save it.', 
+    "2: Copiez et collez le code Dropbox ici et enregistrez-le."
+),
+/* 787 */ array(
+    "Laatste succesvolle authenticatie:", 'Last successful authentication:', "Dernière authentification réussie:"
+),
+/* 788 */ array(
+    'Dropbox gegevens delen', 'Sharing Dropbox data', "Partage de données Dropbox"
+),
+/* 789 */ array(
+    'succesvol op:', 'successful on:', "réussi dans:"
+),
+/* 790 */ array(
+    'data status', 'data status', "état des données"
+),
+/* 791 */ array(
+    "Historische fase informatie", 'Historical phase information', "Informations sur les phases historiques"
+),
+/* 792 */ array(
+    "Tarief informatie", "Tarriff information", "Informations sur les tarifss"
+),
+/* 793 */ array(
+    "Onderbreek database wissen", "Interrupt database deletion", "Suspendre la suppression de la base"
+),
+/* 794 */ array(
+    "database configuratie", "database configuration", "configuration de la base de données"
+),
+/* 795 */ array(
+    "UI configuratie", "UI configuration", "configuration de l'interface utilisateur"
+),
+/* 796 */ array(
+    "laagste prijs", "lowest price", "prix le plus bas"
+),
+/* 797 */ array(
+    "hoogste prijs", "highest price", "prix le plus élevé"
+),
+/* 798 */ array(
+    "laagste en hoogste prijzen", "lowest and highest prices", "prix les plus bas et les plus élevés"
+),
+/* 799 */ array(
+    "data nog niet beschikbaar", "data not yet available", "données non encore disponibles"
+),
+/* 800 */ array(
+    "data via epexprijzen.nl", "data via epexprijzen.nl", "Données via epexprijzen.nl"
+),
+/* 801 */ array(
+    "huidige prijs", "current price", "prix actuel"
+),
+/* 802 */ array(
+    "laagste prijs", "lowest price", "prix le plus bas"
+),
+/* 803 */ array(
+    "hoogste prijs", "highest price", "prix le plus élevé"
+),
+/* 804 */ array(
+    "gemiddelde prijs", "average price", "prix moyen"
+),
+/* 805 */ array(
+    "aanbieder", "provider", "fournisseur"
+),
+/* 806 */ array(
+    "selecteer de energie leverancier", "select the energy supplier", "choisir le fournisseur d'énergie"
+),
+/* 807 */ array(
+    "", "", ""
+),
+/* 808 */ array(
+    "", "", ""
 ),
 
-/* 775 */   array(
+
+
+
+
+
+
+/* 809 */   array(
     'SolarEdge API v2 koppeling (OAuth)','SolarEdge API v2 connection (OAuth)','Connexion SolarEdge API v2 (OAuth)'
     ),
-/* 776 */   array(
+/* 810 */   array(
     'client ID','client ID','client ID'
     ),
-/* 777 */   array(
+/* 811 */   array(
     'client secret','client secret','client secret'
     ),
-/* 778 */   array(
+/* 812 */   array(
     'redirect URI','redirect URI','redirect URI'
     ),
-/* 779 */   array(
+/* 813 */   array(
     'Inloggen bij SolarEdge','Log in at SolarEdge','Se connecter chez SolarEdge'
     ),
-/* 780 */   array(
+/* 814 */   array(
     'Adres uit de adresbalk','Address from the address bar','Adresse de la barre d&apos;adresse'
     ),
-/* 781 */   array(
+/* 815 */   array(
     'Status','Status','Statut'
     ),
-/* 782 */   array(
+/* 816 */   array(
     'Eenmalig: koppel P1Monitor in drie stappen aan je SolarEdge account. Dit hoeft alleen opnieuw als de koppeling is verlopen. Heb je een API key van een installateur (Fleet Access), vul die dan hieronder in en sla deze koppeling over.','Once only: connect P1 Monitor to your SolarEdge account in three steps. You only need to do this again if the connection has expired. If you have an API key from an installer (Fleet Access), enter it below and skip this connection.','Une seule fois : connectez P1 Monitor à votre compte SolarEdge en trois étapes. Ce n&apos;est à refaire que si la connexion a expiré. Si vous avez une clé API d&apos;un installateur (Fleet Access), saisissez-la ci-dessous et ignorez cette connexion.'
     ),
-/* 783 */   array(
+/* 817 */   array(
     'Herlaad periode','Reload period','Période de rechargement'
     ),
-/* 784 */   array(
+/* 818 */   array(
     'dagen','days','jours'
     ),
-/* 785 */   array(
+/* 819 */   array(
     'alles (kost veel credits)','everything (costs many credits)','tout (coûte beaucoup de crédits)'
     ),
-/* 786 */   array(
+/* 820 */   array(
     'Het aantal dagen dat bij het herladen van de data opnieuw wordt opgehaald. Elk API verzoek kost een credit. Uurdata kost ongeveer een credit per dag, dagdata, maanddata en jaardata zijn goedkoop. Kwartierdata wordt maximaal 31 dagen bewaard.','The number of days that is fetched again when the data is reloaded. Every API request costs a credit. Hour data costs about one credit per day, day, month and year data are cheap. 15 minute data is kept for 31 days at most.','Le nombre de jours rechargés lors du rechargement des données. Chaque requête API coûte un crédit. Les données horaires coûtent environ un crédit par jour, les données journalières, mensuelles et annuelles sont bon marché. Les données de 15 minutes sont conservées 31 jours au maximum.'
     ),
-/* 787 */   array(
+/* 821 */   array(
     'Geschatte kosten','Estimated cost','Coût estimé'
     ),
-/* 788 */   array(
+/* 822 */   array(
     'credits','credits','crédits'
     ),
-/* 789 */   array(
+/* 823 */   array(
     'Poll interval','Poll interval','Intervalle de polling'
     ),
-/* 790 */   array(
+/* 824 */   array(
     'minuten','minutes','minutes'
     ),
-/* 791 */   array(
+/* 825 */   array(
     'Lean modus','Lean mode','Mode lean'
     ),
-/* 792 */   array(
+/* 826 */   array(
     'In de lean modus leest de reader per poll alleen de kwartierdata en de dagdata van de API. De uurwaarden worden zelf opgeteld en maand en jaar worden een keer per dag gelezen. Zonder lean modus worden alle vijf resoluties bij elke poll gelezen (8 tot 9 credits) en is het interval minimaal 240 minuten.','In lean mode the reader only reads the 15 minute data and the day data from the API at every poll. The hour values are added up locally and month and year are read once a day. Without lean mode all five resolutions are read at every poll (8 to 9 credits) and the interval is at least 240 minutes.','En mode lean le lecteur ne lit que les données de 15 minutes et du jour à chaque poll. Les valeurs horaires sont additionnées localement et le mois et l&apos;année sont lus une fois par jour. Sans mode lean les cinq résolutions sont lues à chaque poll (8 à 9 crédits) et l&apos;intervalle est d&apos;au moins 240 minutes.'
     ),
-/* 793 */   array(
+/* 827 */   array(
     'Hoe vaak de reader data bij SolarEdge ophaalt. Een korter interval geeft actuelere waarden maar kost meer credits. Met slimme updates aan wordt tussen 22:00 en 06:00 niet gepolld.','How often the reader fetches data from SolarEdge. A shorter interval gives more recent values but costs more credits. With smart updates on there is no polling between 22:00 and 06:00.','La fréquence à laquelle le lecteur récupère les données chez SolarEdge. Un intervalle plus court donne des valeurs plus récentes mais coûte plus de crédits. Avec les mises à jour intelligentes activées, il n&apos;y a pas de polling entre 22:00 et 06:00.'
     ),
-/* 794 */   array(
+/* 828 */   array(
     'Geschat gebruik per maand','Estimated use per month','Utilisation estimée par mois'
     ),
-/* 795 */   array(
+/* 829 */   array(
     'Meer dan de 2000 credits van de gratis SolarEdge licentie.','More than the 2000 credits of the free SolarEdge licence.','Plus que les 2000 crédits de la licence SolarEdge gratuite.'
     ),
-/* 796 */   array(
+/* 830 */   array(
     'Ongeldige OAuth gegevens.','Invalid OAuth data.','Données OAuth invalides.'
     ),
-/* 797 */   array(
+/* 831 */   array(
     'Vul client ID, client secret en redirect URI in voordat je koppelt.','Enter client ID, client secret and redirect URI before connecting.','Saisissez le client ID, le client secret et la redirect URI avant de vous connecter.'
     ),
-/* 798 */   array(
+/* 832 */   array(
     'Het geplakte adres bevat geen geldige autorisatiecode.','The pasted address does not contain a valid authorization code.','L&apos;adresse collée ne contient pas de code d&apos;autorisation valide.'
     ),
-/* 799 */   array(
+/* 833 */   array(
     'Updates en API credits','Updates and API credits','Mises à jour et crédits API'
     ),
-/* 800 */   array(
+/* 834 */   array(
     'Het herladen van de data kost ongeveer','Reloading the data costs about','Le rechargement des données coûte environ'
     ),
-/* 801 */   array(
+/* 835 */   array(
     'Doorgaan?','Continue?','Continuer ?'
     ),
-/* 802 */   array(
+/* 836 */   array(
     'Stap 1 - Gegevens van je SolarEdge app','Step 1 - Details of your SolarEdge app','Étape 1 - Données de votre application SolarEdge'
     ),
-/* 803 */   array(
+/* 837 */   array(
     'Stap 2 - Inloggen bij SolarEdge','Step 2 - Log in at SolarEdge','Étape 2 - Se connecter chez SolarEdge'
     ),
-/* 804 */   array(
+/* 838 */   array(
     'Stap 3 - Adres plakken','Step 3 - Paste the address','Étape 3 - Coller l&apos;adresse'
     ),
-/* 805 */   array(
+/* 839 */   array(
     'Maak op developer.solaredge.com een Site Access applicatie met de scope SITE_DATA en vul hier de gegevens ervan in. Klik daarna bovenaan op Opslaan.','Create a Site Access application with the scope SITE_DATA at developer.solaredge.com and enter its details here. Then click Save at the top.','Créez sur developer.solaredge.com une application Site Access avec le scope SITE_DATA et saisissez ici ses données. Cliquez ensuite sur Enregistrer en haut.'
     ),
-/* 806 */   array(
+/* 840 */   array(
     'Log in bij SolarEdge en geef toestemming. Daarna toont je browser een pagina die niet bestaat of een foutmelding. Dat is normaal, het gaat om het adres in de adresbalk.','Log in at SolarEdge and give permission. Your browser then shows a page that does not exist or an error. That is normal, what matters is the address in the address bar.','Connectez-vous chez SolarEdge et donnez l&apos;autorisation. Votre navigateur affiche ensuite une page inexistante ou une erreur. C&apos;est normal, ce qui compte est l&apos;adresse dans la barre d&apos;adresse.'
     ),
-/* 807 */   array(
+/* 841 */   array(
     'Vul eerst stap 1 in en klik op Opslaan, dan verschijnt hier de knop.','Complete step 1 and click Save first, then the button appears here.','Complétez d&apos;abord l&apos;étape 1 et cliquez sur Enregistrer, le bouton apparaît alors ici.'
     ),
-/* 808 */   array(
+/* 842 */   array(
     'Kopieer het volledige adres uit de adresbalk (het bevat code=...), plak het hier en klik bovenaan op Opslaan. Na enkele seconden staat hierboven Gekoppeld.','Copy the complete address from the address bar (it contains code=...), paste it here and click Save at the top. After a few seconds it says Connected above.','Copiez l&apos;adresse complète de la barre d&apos;adresse (elle contient code=...), collez-la ici et cliquez sur Enregistrer en haut. Après quelques secondes, Connecté apparaît ci-dessus.'
     ),
-/* 809 */   array(
+/* 843 */   array(
     'Nog niet gekoppeld','Not connected yet','Pas encore connecté'
     ),
-/* 810 */   array(
+/* 844 */   array(
     'Gekoppeld','Connected','Connecté'
     ),
-/* 811 */   array(
+/* 845 */   array(
     'Koppelen mislukt','Connecting failed','Connexion échouée'
     ),
-/* 812 */   array(
+/* 846 */   array(
     'Opnieuw koppelen of gegevens wijzigen','Connect again or change details','Se reconnecter ou modifier les données'
+    ),
+/* 847 */   array(
+    'Resterende API credits','Remaining API credits','Crédits API restants'
+    ),
+/* 848 */   array(
+    'Verbruikt deze cyclus','Used this cycle','Utilisés pendant ce cycle'
+    ),
+/* 849 */   array(
+    'Creditcyclus','Credit cycle','Cycle de crédits'
+    ),
+/* 850 */   array(
+    'Voorspelling','Forecast','Prévision'
+    ),
+/* 851 */   array(
+    'Genoeg tot het einde van de cyclus','Enough until the end of the cycle','Suffisant jusqu&apos;à la fin du cycle'
+    ),
+/* 852 */   array(
+    'Let op: credits zijn voor het einde van de cyclus op, verwacht op','Warning: credits run out before the end of the cycle, expected on','Attention : crédits épuisés avant la fin du cycle, prévu le'
+    ),
+/* 853 */   array(
+    'Credits zijn op','No credits left','Plus de crédits'
+    ),
+/* 854 */   array(
+    'Nog niet opgehaald','Not read yet','Pas encore lu'
+    ),
+/* 855 */   array(
+    'van','of','sur'
+    ),
+/* 856 */   array(
+    'Het saldo wordt na elke poll bij SolarEdge opgehaald, dit kost geen credits.','The balance is read from SolarEdge after every poll, this costs no credits.','Le solde est lu chez SolarEdge après chaque interrogation, sans coût en crédits.'
+    ),
+/* 857 */   array(
+    'bijgewerkt','updated','mis à jour'
     ),
 );
 

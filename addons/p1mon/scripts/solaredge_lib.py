@@ -250,6 +250,18 @@ class Solaredge:
 
 
     #######################################################
+    # credit balance of the current billing cycle. The    #
+    # call is free, so it is not counted as a credit.     #
+    #######################################################
+    def get_credits( self ):
+        calls_made = self.calls_made
+        try:
+            return self._get( 'accounts/credits' )
+        finally:
+            self.calls_made = calls_made
+
+
+    #######################################################
     # site details, time zone and installation date       #
     #######################################################
     def _site_details( self, site_id ):
