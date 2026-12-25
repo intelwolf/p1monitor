@@ -1,7 +1,7 @@
 # Core dependencies
+# (cffi en pycparser zijn bewust weggelaten: python3-cffi komt uit apt in de runtime-stage)
 beautifultable
 certifi
-cffi
 chardet
 colorzero
 dropbox
@@ -14,14 +14,14 @@ iso8601
 # MQTT and IoT
 paho-mqtt
 pigpio
-rpi-lgpio
+# Moet passen bij LG_VERSION (v0.2.2) in trixie_Dockerfile
+lgpio==0.2.2.0
 
 # System utilities
 psutil
 pyserial
 
 # Cryptography
-pycparser
 pycryptodome
 
 # Scheduling and cron
@@ -45,3 +45,6 @@ setuptools
 
 # Hardware interface
 spidev
+
+# TIP: maak hier een lockfile van (zie instructies) en vervang de ongepinde regels
+# door '==' versies, zodat een rebuild over een paar maanden niet stil breekt.

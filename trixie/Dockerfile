@@ -36,7 +36,7 @@ RUN curl -fsSL "https://github.com/joan2937/lg/archive/refs/tags/${LG_VERSION}.t
 # Installeer Python-packages (lgpio compileert tegen liblgpio).
 # Het pad is afgeleid van de Python-versie in de image; de check erna zorgt dat
 # de COPY-regels in de runtime-stage (python3.13) nooit stil mis kunnen gaan.
-COPY trixie/trixie_requirements.txt /tmp/requirements.txt
+COPY requirements.txt /tmp/requirements.txt
 RUN PYV=$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")') && \
     test "$PYV" = "3.13" || { echo "Python is $PYV, niet 3.13: pas de COPY-paden in de runtime-stage aan"; exit 1; } && \
     pip3 install --target=/install/lib/python${PYV}/site-packages \
