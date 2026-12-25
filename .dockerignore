@@ -1,0 +1,9 @@
+# De volledige Highcharts distributie is ~164 MB, de webpagina's gebruiken alleen de
+# scripts in code/ (highstock.js, highcharts-more.js en modules/). De rest blijft
+# buiten de image. De wildcard dekt ook nieuwe Highcharts versies.
+p1mon/www/js/Highcharts-Stock-*/graphics
+p1mon/www/js/Highcharts-Stock-*/examples
+p1mon/www/js/Highcharts-Stock-*/gfx
+p1mon/www/js/Highcharts-Stock-*/code/esm
+p1mon/www/js/Highcharts-Stock-*/code/es-modules
+p1mon/www/js/Highcharts-Stock-*/**/*.map
