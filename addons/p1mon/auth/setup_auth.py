@@ -94,8 +94,8 @@ def main():
     if len(password.encode()) > MAX_LENGTH:
         sys.exit('WEB_AUTH_PASSWORD may not be longer than %d bytes' % MAX_LENGTH)
     if len(password.encode()) < MIN_LENGTH:
-        print('WARNING: WEB_AUTH_PASSWORD is shorter than %d characters and easier to guess, '
-              'use a longer one when P1 Monitor is reachable from the internet' % MIN_LENGTH)
+        print('WAARSCHUWING: WEB_AUTH_PASSWORD is korter dan %d tekens en daardoor makkelijker te raden, '
+              'gebruik een langer wachtwoord als P1 Monitor vanaf internet bereikbaar is' % MIN_LENGTH)
     if not re.fullmatch(r'[A-Za-z0-9._@-]{1,64}', user):
         sys.exit('WEB_AUTH_USER may only contain letters, digits and . _ @ -')
     if not re.fullmatch(r'(/[A-Za-z0-9._/-]+)?', prefix):
