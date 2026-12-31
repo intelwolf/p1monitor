@@ -15,7 +15,8 @@ RUN_DIR    = '/run/p1mon-auth'
 HTTP_CONF  = '/etc/nginx/conf.d/p1mon-auth.conf'
 SERVER_DIR = '/etc/nginx/p1mon-auth'
 PHP_SOCKET = '/run/php/php8.4-fpm.sock'
-MIN_LENGTH = 12
+MIN_LENGTH = 12 # korter mag, maar geeft een waarschuwing.
+MAX_LENGTH = 72 # bcrypt gebruikt niet meer bytes.
 
 # Staat op http niveau, zodat ook server blokken die P1Monitor later zelf maakt
 # afgeschermd zijn (zonder de locations hieronder geven die een fout, geen toegang).
@@ -90,8 +91,11 @@ def main():
     prefix = os.environ.get('PROXYPATH', '').strip('/')
     prefix = '/' + prefix if prefix else ''
 
-    if not MIN_LENGTH <= len(password.encode()) <= 72:
-        sys.exit('WEB_AUTH_PASSWORD must be between %d and 72 bytes' % MIN_LENGTH)
+    if len(password.encode()) > MAX_LENGTH:
+        sys.exit('WEB_AUTH_PASSWORD may not be longer than %d bytes' % MAX_LENGTH)
+    if len(password.encode()) < MIN_LENGTH:
+        print('WARNING: WEB_AUTH_PASSWORD is shorter than %d characters and easier to guess, '
+              'use a longer one when P1 Monitor is reachable from the internet' % MIN_LENGTH)
     if not re.fullmatch(r'[A-Za-z0-9._@-]{1,64}', user):
         sys.exit('WEB_AUTH_USER may only contain letters, digits and . _ @ -')
     if not re.fullmatch(r'(/[A-Za-z0-9._/-]+)?', prefix):

@@ -16,7 +16,7 @@ services:
       - "/dev/ttyS0:/dev/ttyUSB0"
     restart: unless-stopped
     #    environment:
-      # Login page for the web interface and API, password of 12 to 72 characters. Use HTTPS in front of it.
+      # Login page for the web interface and API, password of 12 characters or more advised (max 72). Use HTTPS in front of it.
       #- WEB_AUTH_USER=admin
       #- WEB_AUTH_PASSWORD=change-this-long-password
       #- WEB_AUTH_SESSION_HOURS=12
