@@ -36,12 +36,12 @@ if ( $_SERVER['REQUEST_METHOD'] === 'POST' ) {
     if ( auth_password_ok( $c, $user, $password ) ) {
         $expires = time() + (int) $c['lifetime'];
         auth_set_cookie( auth_token( $c, $expires ), $expires );
-        auth_log( $c, 'GELUKT', $user, 'loginpagina' );
+        auth_log( $c, 'INFO', 'Inloggen gelukt,', $user, 'loginpagina' );
         header( 'Location: ' . $next, true, 303 );
         exit;
     }
     $failed = true;
-    auth_log( $c, 'MISLUKT', $user, 'loginpagina' );
+    auth_log( $c, 'WARNING', 'Inloggen mislukt,', $user, 'loginpagina' );
 }
 ?>
 <!doctype html>

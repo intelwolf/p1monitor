@@ -2,7 +2,9 @@
 // gedeelde functies voor de webauthenticatie, los van de PHP sessies van P1Monitor.
 const AUTH_CONFIG = '/run/p1mon-auth/auth.json';
 const AUTH_COOKIE = 'p1mon_auth';
-const AUTH_LOG_MAX_BYTES = 5 * 1024 * 1024; // daarna naar .1, ook zonder logrotate begrensd.
+// zelfde grootte en aantal als de logbestanden van de Python scripts (logger.py).
+const AUTH_LOG_MAX_BYTES = 1024000;
+const AUTH_LOG_BACKUPS   = 3;
 
 function auth_config() {
     $c = json_decode( (string) @file_get_contents( AUTH_CONFIG ), true );
@@ -33,34 +35,40 @@ function auth_set_cookie( $value, $expires ) {
         'httponly' => true, 'samesite' => 'Lax' ) );
 }
 
-// alleen afdrukbare tekens, zodat invoer van buiten geen regels in het log kan vervalsen.
+// alleen veilige tekens en geen spaties: de logweergave splitst op " - " en mag niet te misleiden zijn.
 function auth_log_value( $value ) {
-    return substr( preg_replace( '/[^A-Za-z0-9._@:, \-]/', '?', (string) $value ), 0, 64 );
+    return substr( preg_replace( '/[^A-Za-z0-9._@:,\-]/', '?', str_replace( ' ', '', (string) $value ) ), 0, 64 );
 }
 
-// een regel per inlogpoging, het wachtwoord wordt nooit gelogd.
-function auth_log( $c, $result, $user, $via ) {
+// een regel per inlogpoging in het formaat van logger.py, zodat config-log.php het kan lezen:
+// 2026-12-31 14:05:12,123 - P1Weblogin - WARNING - tekst
+// Het wachtwoord wordt nooit gelogd.
+function auth_log( $c, $level, $text, $user, $via ) {
     try {
         $zone = new DateTimeZone( $c['timezone'] ?? 'Europe/Amsterdam' );
     } catch ( Exception $e ) {
         $zone = new DateTimeZone( 'UTC' );
     }
-    $line = ( new DateTime( 'now', $zone ) )->format( 'Y-m-d H:i:s' ) . ' ' . $result
-          . ' gebruiker="' . auth_log_value( $user ) . '"'
-          . ' ip=' . auth_log_value( $_SERVER['REMOTE_ADDR'] ?? '?' );
+    $message = $text . ' gebruiker="' . auth_log_value( $user ) . '" ip=' . auth_log_value( $_SERVER['REMOTE_ADDR'] ?? '?' );
     if ( ! empty( $_SERVER['HTTP_X_FORWARDED_FOR'] ) ) { // door de client te vervalsen zonder reverse proxy.
-        $line .= ' forwarded_for="' . auth_log_value( $_SERVER['HTTP_X_FORWARDED_FOR'] ) . '"';
+        $message .= ' forwarded_for="' . auth_log_value( $_SERVER['HTTP_X_FORWARDED_FOR'] ) . '"';
     }
-    $line .= ' via=' . $via . "\n";
+    $line = ( new DateTime( 'now', $zone ) )->format( 'Y-m-d H:i:s,v' ) . ' - P1Weblogin - ' . $level
+          . ' - ' . $message . ' via=' . $via . "\n";
 
     $file = $c['log'] ?? '';
     clearstatcache();
-    if ( $file !== '' && @filesize( $file ) > AUTH_LOG_MAX_BYTES && @rename( $file, $file . '.1' ) ) {
-        @touch( $file );
-        @chgrp( $file, 'p1mon' );
-        @chmod( $file, 0660 );
+    if ( $file !== '' && @filesize( $file ) > AUTH_LOG_MAX_BYTES ) {
+        for ( $i = AUTH_LOG_BACKUPS - 1; $i >= 1; $i-- ) {
+            @rename( $file . '.' . $i, $file . '.' . ( $i + 1 ) );
+        }
+        if ( @rename( $file, $file . '.1' ) ) {
+            @touch( $file );
+            @chgrp( $file, 'p1mon' );
+            @chmod( $file, 0660 );
+        }
     }
     if ( $file === '' || @file_put_contents( $file, $line, FILE_APPEND | LOCK_EX ) === false ) {
-        error_log( 'p1mon web login: ' . $line ); // lukt het bestand niet, dan in het log van de webserver.
+        error_log( $line ); // lukt het bestand niet, dan in het log van de webserver.
     }
 }
