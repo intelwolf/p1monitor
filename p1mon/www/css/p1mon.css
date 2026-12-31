@@ -25,6 +25,11 @@ body#logo {
     justify-content: center;
 }
 
+.center-1 {
+    margin-left: auto;
+    margin-right: auto;
+}
+
 
 input.error {
     border-color: Red;
@@ -1854,6 +1859,11 @@ a:hover {
     width: 175px;
 }
 
+.pad-43 {
+    width: 140px;
+}
+
+
 .pos-1 {
     position: relative;
     top: 5px;
@@ -2289,6 +2299,16 @@ a:hover {
     width: 55px;
 }
 
+.pos-58 {
+    position: relative;
+    top: 8px;
+}
+
+.pos-59 {
+    position: relative;
+    top: -3px;
+    margin: 0px 5px 0px 0px;
+}
 
 .fieldset-1 {
     border: 0px;

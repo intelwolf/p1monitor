@@ -102,7 +102,6 @@ function setWaterValue(){
 }
 
 
-
 function readJsonApiHistoryDay(){ 
     $.getScript( "/api/v1/powergas/day?limit=1", function( data, textStatus, jqxhr ) {
       try {
@@ -394,6 +393,7 @@ function readJsonApiFinancial(){
 function createChartPhaseProduction(){
     $('#actVermogenFaseLevering').highcharts({
         chart: {
+            backgroundColor:"#ffffff",
             style: {
                 fontFamily: 'robotomedium'
             },
@@ -459,6 +459,7 @@ function createChartPhaseProduction(){
 function createChartPhaseConsuming(){
     $('#actVermogenFaseVerbruik').highcharts({
         chart: {
+            backgroundColor:"#ffffff",
             style: {
                 fontFamily: 'robotomedium'
             },
@@ -506,9 +507,7 @@ function createChartPhaseConsuming(){
                             fontWeight: 'bold',
                             fontSize: '12px',
                             textOutline: '#FFFFFF'
-                            
                         }
-
                 }
             },
             series: {
@@ -526,14 +525,16 @@ function createChartPhaseConsuming(){
 function createChartGaugeVerbruik(){
     $('#actVermogenMeterVerbruik').highcharts({
         chart: {
+            backgroundColor:"#ffffff",
+            plotBackgroundColor:"#ffffff",
             style: {
+                styledMode: false,
                 fontFamily: 'robotomedium',
                 fontSize: '14px'
             },
             type: 'gauge',
-            plotBackgroundColor: null,
             plotBackgroundImage: null,
-            plotBorderWidth: 0,
+            plotBorderWidth: 0, // 0
             plotShadow: false
         },
         exporting: { enabled: false },
@@ -546,26 +547,30 @@ function createChartGaugeVerbruik(){
             background: [{
                 backgroundColor: '#F5F5F5',
                 borderWidth: 2,
-                outerRadius: '109%'
+                //outerRadius: '109%'
             }]
         },
         yAxis: {
+            labels: {
+                distance: 12,
+                style: {
+                    fontSize: '13px',
+                    color: "#6e797c"
+                }
+            },
+            plotBands: [
+            {
+                from: 0,
+                to: wattageMaxValueConsumption,
+                color: '#F2BA0F',
+            },
+            ],
             lineWidth: 0,
             min: 0,
             max: wattageMaxValueConsumption, // dynamic
-            labels: {
-                distance: -27
-            },
             minorTickInterval: 'auto',
-            minorTickWidth: 11,
-            minorTickLength: 18,
-            minorTickPosition: 'inside',
-            minorTickColor: '#F2BA0F',
             tickPixelInterval: 50,
-            tickWidth: 11,
-            tickPosition: 'inside',
-            tickLength: 18,
-            tickColor: '#F2BA0F',
+            tickLength: 10,
             title: {
                 useHTML: true,
                 text: 'kW',
@@ -623,12 +628,13 @@ function createChartGaugeVerbruik(){
 function createChartGaugeGeleverd(){
     $('#actVermogenMeterGeleverd').highcharts({
         chart: {
-        style: {
-            fontFamily: 'robotomedium',
-            fontSize: '14px'
+            backgroundColor:"#ffffff",
+            style: {
+                fontFamily: 'robotomedium',
+                fontSize: '14px'
             },
             type: 'gauge',
-            plotBackgroundColor: null,
+            plotBackgroundColor:"#ffffff",
             plotBackgroundImage: null,
             plotBorderWidth: 0,
             plotShadow: false
@@ -637,38 +643,41 @@ function createChartGaugeGeleverd(){
         credits: { enabled: false },
         title: { text: null },
         tooltip: { enabled: false },
-        pane: {
+         pane: {
             startAngle: -150,
             endAngle: 150,
             background: [{
                 backgroundColor: '#F5F5F5',
                 borderWidth: 2,
-                outerRadius: '109%'
             }]
         },
-        yAxis: {
+         yAxis: {
+            labels: {
+                distance: 12,
+                style: {
+                    fontSize: '13px',
+                    color: "#6e797c"
+                }
+            },
+            plotBands: [
+            {
+                from: 0,
+                to: wattageMaxValueProduction,
+                color: '#98D023',
+            },
+            ],
             lineWidth: 0,
             min: 0,
             max: wattageMaxValueProduction, // dynamic
-            labels: {
-                distance: -27
-            },
             minorTickInterval: 'auto',
-            minorTickWidth: 11,
-            minorTickLength: 18,
-            minorTickPosition: 'inside',
-            minorTickColor: '#98D023',
             tickPixelInterval: 50,
-            tickWidth: 11,
-            tickPosition: 'inside',
-            tickLength: 18,
-            tickColor: '#98D023',
+            tickLength: 10,
             title: {
                 useHTML: true,
                 text: 'kW',
                 x: 0,
                 y: 160,
-            },    
+            },
         },
         plotOptions: {
             gauge: {
@@ -724,12 +733,16 @@ function createChartGaugeGeleverd(){
 function createChartVerbruikGrafiek() {
     $('#actVermogenMeterGrafiekVerbruik').highcharts({
         chart: {
+            plotBackgroundColor:"#ffffff",
+            backgroundColor:"#ffffff",
             type: 'areaspline',
             style: {
                 fontFamily: 'robotomedium',
                 //fontSize: '14px'
+               
             },
         },
+        
         legend: {
             enabled: false
         },
@@ -787,10 +800,11 @@ function createChartVerbruikGrafiek() {
 function createChartGeleverdGrafiek() {
     $('#actVermogenMeterGrafiekGeleverd').highcharts({
         chart: {
+            plotBackgroundColor:"#ffffff",
+            backgroundColor:"#ffffff",
             type: 'areaspline',
             style: {
                 fontFamily: 'robotomedium',
-                //fontSize: '14px'
             },
         },
         legend: {

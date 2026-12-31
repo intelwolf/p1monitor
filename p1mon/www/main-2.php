@@ -295,6 +295,8 @@ function autoHideNonPresentPhaseInformation() {
 function createChartPhaseConsuming(){
     $('#actVermogenFaseVerbruik').highcharts({
         chart: {
+            backgroundColor:"#ffffff",
+            plotBackgroundColor:"#ffffff",
             style: {
                 fontFamily: 'robotomedium'
             },
@@ -421,17 +423,20 @@ function readJsonApiHistoryHour( cnt ){
    });
 }
 
+
 function createChartGaugeVerbruikKwh(){
     $('#actVermogenMeterVerbruik').highcharts({
         chart: {
+            backgroundColor:"#ffffff",
+            plotBackgroundColor:"#ffffff",
             style: {
+                styledMode: false,
                 fontFamily: 'robotomedium',
                 fontSize: '14px'
             },
             type: 'gauge',
-            plotBackgroundColor: null,
             plotBackgroundImage: null,
-            plotBorderWidth: 0,
+            plotBorderWidth: 0, // 0
             plotShadow: false
         },
         exporting: { enabled: false },
@@ -441,31 +446,33 @@ function createChartGaugeVerbruikKwh(){
         pane: {
             startAngle: -150,
             endAngle: 150,
-            
             background: [{
                 backgroundColor: '#F5F5F5',
                 borderWidth: 2,
-                outerRadius: '109%'
+                //outerRadius: '109%'
             }]
-        },      
+        },
         yAxis: {
+            labels: {
+                distance: 12,
+                style: {
+                    fontSize: '13px',
+                    color: "#6e797c"
+                }
+            },
+            plotBands: [
+            {
+                from: 0,
+                to: wattageMaxValueConsumption,
+                color: '#F2BA0F',
+            },
+            ],
             lineWidth: 0,
             min: 0,
             max: wattageMaxValueConsumption, // dynamic
-            labels: {
-                distance: -27
-            },
             minorTickInterval: 'auto',
-            minorTickWidth: 11,
-            minorTickLength: 18,
-            minorTickPosition: 'inside',
-            minorTickColor: '#F2BA0F',
-            
             tickPixelInterval: 50,
-            tickWidth: 11,
-            tickPosition: 'inside',
-            tickLength: 18,
-            tickColor: '#F2BA0F',
+            tickLength: 10,
             title: {
                 useHTML: true,
                 text: 'kW',
@@ -504,17 +511,13 @@ function createChartGaugeVerbruikKwh(){
                         color: "#6e797c"
                     }
                 },
-                wrap: false  
+                wrap: false
             }
         },
         series: [{
             marker: {
                 fillColor: '#384042',
                 lineColor: '#384042'
-                
-            },
-            animation: {
-                duration: 1000
             },
             data: [{
                 color: '#384042',
@@ -524,15 +527,17 @@ function createChartGaugeVerbruikKwh(){
     });
 }
 
+
 function createChartGaugeGasVerbruik(){
     $('#actGasMeterVerbruik').highcharts({
         chart: {
+            backgroundColor:"#ffffff",
+            plotBackgroundColor:"#ffffff",
             style: {
                 fontFamily: 'robotomedium',
                 fontSize: '14px'
             },
             type: 'gauge',
-            plotBackgroundColor: null,
             plotBackgroundImage: null,
             plotBorderWidth: 0,
             plotShadow: false
@@ -547,26 +552,29 @@ function createChartGaugeGasVerbruik(){
             background: [{
                 backgroundColor: '#F5F5F5',
                 borderWidth: 2,
-                outerRadius: '109%'
             }]
         },
         yAxis: {
-            lineWidth: 0,
-            max: gasMaxValuePConsumption, // dynamic
             labels: {
-                distance: -27
+                distance: 12,
+                style: {
+                    fontSize: '13px',
+                    color: "#6e797c"
+                }
             },
+            plotBands: [
+            {
+                from: 0,
+                to: gasMaxValuePConsumption,
+                color: '#507ABF',
+            },
+            ],
+            lineWidth: 0,
             min: 0,
+            max: gasMaxValuePConsumption, // dynamic
             minorTickInterval: 'auto',
-            minorTickWidth: 11,
-            minorTickLength: 18,
-            minorTickPosition: 'inside',
-            minorTickColor: '#507ABF', 
             tickPixelInterval: 50,
-            tickWidth: 11,
-            tickPosition: 'inside',
-            tickLength: 18,
-            tickColor: '#507ABF',
+            tickLength: 10,
             title: {
                 useHTML: true,
                 text: 'm&#179;/u',
@@ -591,9 +599,8 @@ function createChartGaugeGasVerbruik(){
                     backgroundColor: '#384042',
                     borderColor: '#F5F5F5'
                 },
-                dataLabels: { 
+                dataLabels: {
                     useHTML: true,
-                    //format: '{point.y:.2f} m&#179;/u',
                     format: '{point.y:.3f}',
                     borderColor: '#384042',
                     padding: 4,
@@ -606,7 +613,7 @@ function createChartGaugeGasVerbruik(){
                         color: "#6e797c"
                     }
                 },
-                wrap: false  
+                wrap: false
             }
         },
         series: [{
@@ -629,6 +636,8 @@ function createChartGaugeGasVerbruik(){
 function createChartVerbruikGrafiek() {
     $('#actVermogenMeterGrafiekVerbruik').highcharts({
         chart: {
+            backgroundColor:"#ffffff",
+            plotBackgroundColor:"#ffffff",
             type: 'areaspline',
             style: {
                 fontFamily: 'robotomedium',
@@ -692,6 +701,8 @@ function createChartVerbruikGrafiek() {
 function createChartVerbruikGasGrafiek() {    
     $('#actGasMeterGrafiekVerbruikt').highcharts({
         chart: {
+            backgroundColor:"#ffffff",
+            plotBackgroundColor:"#ffffff",
             type: 'areaspline',
             style: {
                 fontFamily: 'robotomedium',

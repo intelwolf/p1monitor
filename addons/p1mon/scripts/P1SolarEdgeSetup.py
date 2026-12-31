@@ -1,6 +1,7 @@
 # run manual with ./P1SolarEdgeSetup
 
 import argparse
+import atexit
 import const
 import data_struct_lib
 import datetime_delta_lib
@@ -142,7 +143,7 @@ def Main( argv ):
             flog.critical( inspect.stack()[0][3] + ": configuratie van sites kan niet worden gewist -> " + str(e.args[0]) )
 
         try: # SolarEdge API V2: the OAuth login, the reload period and the reader settings go back to the defaults.
-            for config_id, value in ( ( 901, "" ), ( 902, "" ), ( 903, "" ), ( 904, "" ), ( 905, "0" ), ( 906, "" ), ( 907, "90" ), ( 908, "60" ), ( 909, "1" ) ):
+            for config_id, value in ( ( 901, "" ), ( 902, "" ), ( 903, "" ), ( 904, "" ), ( 905, "0" ), ( 906, "" ), ( 907, "90" ), ( 908, "60" ), ( 909, "1" ), ( 910, "" ) ):
                 config_db.strset( value, config_id, flog )
             if os.path.isfile( solaredge_lib.OAUTH_FILE ):
                 os.remove( solaredge_lib.OAUTH_FILE ) # the token file is a credential too, like the API key.
@@ -256,6 +257,9 @@ def Main( argv ):
         rt_status_db.timestamp( 112, flog )
         flog.critical( inspect.stack()[0][3] + ": API credentials fout. melding: " + str(e.args[0]) )
         sys.exit(1)
+
+    # store the credit balance for the web page when this program ends, after a reload or a new OAuth login.
+    atexit.register( solaredge_shared_lib.save_credits, solar_edge, config_db, flog )
 
     #######################################################
     # try to reload all the data from sites from the      #

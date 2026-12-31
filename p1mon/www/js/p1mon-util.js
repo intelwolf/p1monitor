@@ -1,7 +1,12 @@
 
+function capitalize(s)
+{
+    return s && String(s[0]).toUpperCase() + String(s).slice(1);
+}
+
 function setFaseHorizontalOrVertical() {
     var current_page = localStorage.getItem("phase-actual-orientation");
-    console.log("clicked = " + current_page )
+    //console.log("clicked = " + current_page )
     if ( current_page == '/fase-a-v.php') {
         window.location.replace('/fase-a-h.php');
     } else {

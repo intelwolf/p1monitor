@@ -4,7 +4,6 @@
 import argparse
 import base64
 import const
-import crypto3
 import inspect
 import logger
 import os
@@ -13,6 +12,7 @@ import sqldb
 import signal
 import sys
 import process_lib
+import crypto_lib
 
 # programme name.
 prgname = 'P1DuckDns'
@@ -24,7 +24,7 @@ def Main( argv ):
     my_pid = os.getpid()
 
     flog.info( "Start van programma met process id " + str(my_pid) )
-    flog.info( inspect.stack()[0][3] + ": wordt uitgevoerd als user -> " + pwd.getpwuid( os.getuid() ).pw_name )
+    flog.info( inspect.stack()[0][3] + ": wordt uitgevoerd als user -> " + pwd.getpwuid( os.getuid() ).pw_name ) # type: ignore
 
     parser = argparse.ArgumentParser(description='help informatie')
     parser = argparse.ArgumentParser(add_help=False) # suppress default UK help text
@@ -59,11 +59,14 @@ def Main( argv ):
         
         # read en decode the DuckDNS token
         try:
-            _id, dynamic_dns,   _label = config_db.strget( 150, flog )
-            _id, duckdns_token_encoded, _label = config_db.strget( 151, flog )
+            _id, dynamic_dns,   _label = config_db.strget( 150, flog ) # type: ignore
+            _id, duckdns_token_encoded, _label = config_db.strget( 151, flog ) # type: ignore
+
+            cb = crypto_lib.CryptoBase64()
 
             #print ( duckdns_token_encoded )
-            duckdns_token = base64.standard_b64decode( crypto3.p1Decrypt( duckdns_token_encoded, 'dckdckdns' )).decode('utf-8')
+            #duckdns_token = base64.standard_b64decode( crypto3.p1Decrypt( duckdns_token_encoded, 'dckdckdns' )).decode('utf-8')
+            duckdns_token = base64.standard_b64decode( cb.p1Decrypt( duckdns_token_encoded, 'dckdckdns' )).decode('utf-8')
 
         except Exception as e:
             flog.critical(inspect.stack()[0][3]+": configuratie gegevens fout (DuckDNS token) -> ." + str(e.args[0]) )
@@ -82,8 +85,9 @@ def Main( argv ):
         try:
             flog.debug(inspect.stack()[0][3]+": Parameters token=" + duckdns_token + " dns_name="  + dynamic_dns )
 
-            cmd = 'echo url="https://www.duckdns.org/update?domains=' + dynamic_dns + '&token=' + duckdns_token + '&ip=" | curl -s -k -o ' +  const.FILE_DUCKDNS_STATUS + ' -K -'
-            flog.debug (inspect.stack()[0][3]+": cmd = " + str(cmd ) )
+            #cmd = 'echo url="https://www.duckdns.org/update?domains=' + dynamic_dns + '&token=' + duckdns_token + '&ip=" | curl -s -k -o ' +  const.FILE_DUCKDNS_STATUS + ' -K -'
+            cmd = 'echo url="https://www.duckdns.org/update?domains=' + dynamic_dns + '&token=' + duckdns_token + '&ip=" | curl -s -o ' +  const.FILE_DUCKDNS_STATUS + ' -K -'
+            flog.debug (inspect.stack()[0][3]+": cmd = " + str( cmd ) )
             #if os.system( cmd ) > 0:
             #    flog.error(inspect.stack()[0][3]+" update gefaald")
             r = process_lib.run_process( 
@@ -92,14 +96,14 @@ def Main( argv ):
                         give_return_value=True,
                         flog=flog 
              )
-            if r[2] > 0:
+            if r[2] > 0: # type: ignore
                 flog.error(inspect.stack()[0][3]+" update gefaald")
 
         except Exception as e:
             flog.critical(inspect.stack()[0][3]+": update gefaald door -> " + str(e.args[0]) )
             sys.exit(1)
 
-        # check if the command was excuted OK (KO) is not ok.
+        # check if the command was executed OK (KO) is not ok.
         try:
             f = open( const.FILE_DUCKDNS_STATUS, "r" )
             if f.mode == 'r':
@@ -122,7 +126,7 @@ def Main( argv ):
 
 
 ########################################################
-# close program when a signal is recieved.             #
+# close program when a signal is received.             #
 ########################################################
 def saveExit(signum, frame):
     flog.info(inspect.stack()[0][3]+" SIGINT ontvangen, gestopt.")

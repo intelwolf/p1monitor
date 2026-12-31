@@ -7,6 +7,7 @@ import time
 import psutil
 import platform
 import string
+import glob
 import os
 
 ####################################################################
@@ -159,14 +160,69 @@ def get_system_uptime( flog=None ): #180ok
 ####################################################################
 # return the cpu temperatrure in centigrade                        #
 ####################################################################
-def get_cpu_temperature( return_as_str=True ):
-    tfile = open('/sys/class/thermal/thermal_zone0/temp','r')
-    temp = float(tfile.read())
-    tfile.close()
-    tempC = temp/1000
-   # print( tempC )
+# Modified as not always thermal_zone0 is pointng to the cpu temperature on non RPi
+#def get_cpu_temperature( return_as_str=True ):
+#    tfile = open('/sys/class/thermal/thermal_zone0/temp','r')
+#    temp = float(tfile.read())
+#    tfile.close()
+#    tempC = temp/1000
+#   # print( tempC )
+#    if return_as_str:
+#        return str( tempC )
+#    else:
+#        return tempC
+
+def get_cpu_temperature(return_as_str=True):
+    tempC = None
+
+    # 1. Search /sys/class/thermal/thermal_zone* for the real CPU package sensor
+    for zone_path in sorted(glob.glob('/sys/class/thermal/thermal_zone*')):
+        try:
+            with open(os.path.join(zone_path, 'type'), 'r') as f:
+                sensor_type = f.read().strip()
+
+            if sensor_type in ('x86_pkg_temp', 'k10temp'):
+                with open(os.path.join(zone_path, 'temp'), 'r') as f:
+                    val = float(f.read().strip()) / 1000.0
+                if -50.0 < val < 150.0:
+                    tempC = val
+                    break
+        except (OSError, ValueError):
+            continue
+
+    # 2. Fallback to /sys/class/hwmon/hwmon* (Intel coretemp / AMD k10temp)
+    if tempC is None:
+        for hwmon_path in sorted(glob.glob('/sys/class/hwmon/hwmon*')):
+            try:
+                with open(os.path.join(hwmon_path, 'name'), 'r') as f:
+                    driver_name = f.read().strip()
+
+                if driver_name in ('coretemp', 'k10temp', 'zenpower'):
+                    with open(os.path.join(hwmon_path, 'temp1_input'), 'r') as f:
+                        val = float(f.read().strip()) / 1000.0
+                    if -50.0 < val < 150.0:
+                        tempC = val
+                        break
+            except (OSError, ValueError):
+                continue
+
+    # 3. Last-resort fallback to any valid thermal_zone (skips dummy -263.2°C zones)
+    if tempC is None:
+        for zone_path in sorted(glob.glob('/sys/class/thermal/thermal_zone*')):
+            try:
+                with open(os.path.join(zone_path, 'temp'), 'r') as f:
+                    val = float(f.read().strip()) / 1000.0
+                if -50.0 < val < 150.0:
+                    tempC = val
+                    break
+            except (OSError, ValueError):
+                continue
+
+    if tempC is None:
+        raise RuntimeError('No valid CPU temperature sensor found')
+
     if return_as_str:
-        return str( tempC )
+        return str(tempC)
     else:
         return tempC
 

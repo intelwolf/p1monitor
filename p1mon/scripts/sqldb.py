@@ -39,7 +39,7 @@ class configDB():
         self.insert_rec("insert or ignore into "+table+\
         " values ( '5','"+const.TARIEF_VASTRECHT_PER_MAAND+"'                                  ,'Vastrecht tarief elektriciteit per maand in euro.')")
         self.insert_rec("insert or ignore into "+table+\
-        " values ( '6','" + samba_lib.FILESHARE_MODE_OFF + "'                                          ,'Bestanden delen mode.')")
+        " values ( '6','" + samba_lib.FILESHARE_MODE_OFF + "'                                          ,'Bestanden delen mode.')") # type: ignore
 
         # serial data # in version 1.3.0 changed to 115200.
         self.insert_rec("insert or ignore into "+table+" values ( '7' ,'115200'                ,'P1 poort baudrate:')")
@@ -240,7 +240,7 @@ class configDB():
 
         # DuckDNS
         self.insert_rec("insert or ignore into " + table + " values ( '151',''                 ,'DuckDNS token.')")
-        self.insert_rec("insert or ignore into " + table + " values ( '152','1'                ,'DuckDNS is aan(1) of uit(0).')") 
+        self.insert_rec("insert or ignore into " + table + " values ( '152','0'                ,'DuckDNS is aan(1) of uit(0).')") 
         self.insert_rec("insert or ignore into " + table + " values ( '153','0'                ,'Forceer een DuckDNS update.')") 
         self.insert_rec("insert or ignore into " + table + " values ( '154','0'                ,'P1 data zo snel als mogelijk verwerken(1 max snelheid).')") 
 
@@ -365,8 +365,13 @@ class configDB():
         self.insert_rec( "insert or ignore into " + table + " values ( '229',''                 ,'naam van de mDNS zonder de .local extensie')")
         self.insert_rec( "insert or ignore into " + table + " values ( '230','0'                ,'vlag voor het updaten van de mDNS settings.')")
 
-        self.insert_rec( "insert or ignore into " + table + " values ( '231','0'                ,'MQTT P1 telegram publish aan/uit (1/0).')")
+        self.insert_rec( "insert or ignore into " + table + " values ( '232','0'                ,'MQTT P1 telegram publish aan/uit (1/0).')")
 
+        self.insert_rec( "insert or ignore into " + table + " values ( '233','1'                ,'Energieprijzen programma aan/uit (1/0).') ")
+        self.insert_rec( "insert or ignore into " + table + " values ( '234','1'                ,'Energieprijzen pagina is zichtbaar (1/0).') ")
+        self.insert_rec( "insert or ignore into " + table + " values ( '235',''                 ,'Lijst van energy providers kWh') ")
+        self.insert_rec( "insert or ignore into " + table + " values ( '236','anwb-energie'     ,'Geselecteerde energie provider kWh') ")
+        
 
         # fix typo's from versions higer then 0.1.5
         sql_update = "update " + table + " set label ='Publieke dynamische DNS naam (FQDN).' where id=150"
@@ -429,7 +434,7 @@ class configDB():
         self.close_db()
         
     def strset(self, strtmp, idn, flog):
-        sql_update = "update "+self.table+" set PARAMETER='"+str(strtmp)+"' where id="+str(idn)
+        sql_update = "update "+self.table+" set PARAMETER='" + str(strtmp) + "' where id=" + str(idn)
         #print(sql_update);
         try:
             self.update_rec(sql_update)
@@ -836,8 +841,11 @@ class rtStatusDb():
 
         self.insert_rec("insert or ignore into " + table + " values ( '139','','mDNS naam in gebruik:',0)") 
 
-
-
+        self.insert_rec("insert or ignore into " + table + " values ( '140','onbekend','energieprijzen start:',0)")
+        self.insert_rec("insert or ignore into " + table + " values ( '141','onbekend','Tijdstip laatste verwerkte energiekosten:',0)")
+        self.insert_rec("insert or ignore into " + table + " values ( '142','','Json energie data met hoogste. laagste e.d. waarden.',0)")
+       
+        
         # fix typo's from version 0.9.15a and up
         sql_update = "update status set label ='Tijdstip laatste verwerkte minuten gegevens:' where id=7"
         self.update_rec(sql_update)
@@ -900,9 +908,9 @@ class rtStatusDb():
         + util.mkLocalTimeString() + "' where id="+str(idn)
         try:
             self.update_rec(sql_update)
-            flog.debug(inspect.stack()[1][3]+": status db update: sql="+sql_update)
+            flog.debug(inspect.stack()[1][3] + ": status db update: sql=" + sql_update )
         except Exception as e:
-            flog.error(inspect.stack()[1][3]+": DB status update gefaald voor id="+str(idn)+". Melding="+str(e.args[0]))
+            flog.error(inspect.stack()[1][3] + ": DB status update gefaald voor id=" + str(idn) + ". Melding=" + str(e.args[0]) )
 
     def strset(self, strtmp, idn, flog):
         sql_update = "update status set status='"+str(strtmp)+"' where id="+str(idn)
@@ -1049,6 +1057,7 @@ class powerProductionDB():
             if len(set) > 0:
                 return set[0][0],set[0][1],set[0][2],set[0][3],set[0][4],set[0][5],set[0][6],set[0][7],set[0][8],set[0][9],set[0][10]
         except Exception as e:
+            assert self.flog is not None
             self.flog.error( inspect.stack()[0][3]+": sql error(1) op table " + self.table + " ->" + str(e) )
             self.close_db()
         return None
@@ -1076,6 +1085,7 @@ class powerProductionDB():
             
             return True
         except Exception as e:
+            assert self.flog is not None
             self.flog.error( inspect.stack()[0][3]+": sql error(1) op table " + self.table + " ->" + str(e) )
             self.close_db()
         return False
@@ -1207,6 +1217,7 @@ class powerProductionSolarDB():
             
             return True
         except Exception as e:
+            assert self.flog is not None
             self.flog.error( inspect.stack()[0][3]+": sql error(1) op table " + self.table + " ->" + str(e) )
             self.close_db()
         return False
@@ -1327,6 +1338,7 @@ class WatermeterDBV2():
             if len(set) > 0:
                 return set[0][0],set[0][1],set[0][2],set[0][3],set[0][4]
         except Exception as e:
+            assert self.flog is not None
             self.flog.error( inspect.stack()[0][3]+": sql error(1) op table " + self.table + " ->" + str(e) )
             self.close_db() 
         return None
@@ -1345,6 +1357,7 @@ class WatermeterDBV2():
             self.excute( sqlstr )
             return True
         except Exception as e:
+            assert self.flog is not None
             self.flog.error( inspect.stack()[0][3]+": sql error(1) op table " + self.table + " ->" + str(e) )
             self.close_db()
         return False
@@ -1364,6 +1377,7 @@ class WatermeterDBV2():
             return True
         except Exception as e:
             if silent == False:
+                assert self.flog is not None
                 self.flog.error( inspect.stack()[0][3]+": sql error(1) op table " + self.table + " ->" + str(e) )
             self.close_db()
         return False

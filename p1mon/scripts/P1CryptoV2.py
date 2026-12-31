@@ -5,8 +5,6 @@ import argparse
 import const
 import inspect
 import logger
-#import util
-#import filesystem_li
 import crypto_lib
 
 prgname = 'P1CryptoV2'
@@ -54,8 +52,8 @@ if __name__ == "__main__":
     try:
         filepath = const.DIR_FILELOG + prgname + ".log" 
         try:
-            filesystem_lib.set_file_permissions( filepath=filepath, permissions='664' )
-            filesystem_lib.set_file_owners( filepath=filepath, owner_group='p1mon:p1mon' )
+            filesystem_lib.set_file_permissions( filepath=filepath, permissions='664' ) # type: ignore
+            filesystem_lib.set_file_owners( filepath=filepath, owner_group='p1mon:p1mon' ) # type: ignore
         except Exception as e:
             pass 
            

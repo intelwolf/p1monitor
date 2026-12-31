@@ -9,6 +9,7 @@ import const
 import sqldb
 import sqldb_pricing
 import sqldb_statistic
+import sqldb_pricing
 
 #import sys
 
@@ -44,8 +45,10 @@ class SqlDatabase():
             const.DB_TEMPERATURE: {(const.DB_TEMPERATUUR_TAB,sqldb.temperatureDB())},
             const.DB_STATUS: { (const.DB_STATUS_TAB, sqldb.rtStatusDb() )},
             const.DB_CONFIGURATIE: { (const.DB_CONFIGURATIE, sqldb.configDB() ) },
-            const.DB_STATISTICS: { (const.DB_STATISTICS_TAB, sqldb_statistic.StatisticDb()) }
+            const.DB_STATISTICS: { (const.DB_STATISTICS_TAB, sqldb_statistic.StatisticDb()) },
+            const.DB_ENERGY_PRICES: { (const.DB_ELECTRIC_PRICES_15MIN_TAB, sqldb_pricing.ElectricPricingDb() ) ,(const.DB_ELECTRIC_PRICES_HOUR_TAB, sqldb_pricing.ElectricPricingDb()) },
         }
+
 
     ###########################################################
     # list of all databases in use,derived from self.db_names #
@@ -61,6 +64,10 @@ class SqlDatabase():
     # creates all the databases in use with empty tables #
     ######################################################
     def create_all_database( self, db_pathfile=None ):
+
+        assert db_pathfile is not None
+        assert self.flog is not None 
+
         #self.flog.info( __class__.__name__  + " database folder is " +  str(db_pathfile) )
         #self.flog.info( __class__.__name__  + " database name is " +  str(const.DB_SERIAL) )
         #self.flog.info( __class__.__name__  + " const.DB_SERIAL_TAB  " +  str(const.DB_SERIAL_TAB) )
@@ -89,6 +96,8 @@ class SqlDatabase():
 # write sql statements to a file als logical backup/export         #
 ####################################################################
 class Sql2File():
+
+    
     
     #############################################################################
     # db_pathfile file that holds the database                                  #
@@ -109,6 +118,9 @@ class Sql2File():
         self.sql_order_field = None
 
     def execute( self ):
+
+        assert self.db_pathfile is not None
+        assert self.filename is not None
 
         try:
             # make sql select and update queries
@@ -192,6 +204,11 @@ class SqlSafeOpen():
     # init the class                          #
     ###########################################
     def open( self, db_class=None, db_pathfile=None, db_table=None, defrag_on=True, flog=None ):
+
+        assert defrag_on is not None
+        assert db_class is not None
+        assert flog is not None
+
         try:
             db_class.init(db_pathfile , db_table )
             if defrag_on == True:
@@ -218,6 +235,9 @@ class SqliteUtil():
     # init the class                          #
     ###########################################
     def init( self, db_pathfile=None, flog=None ):
+        assert db_pathfile is not None 
+        assert flog is not None 
+
         self.db_pathfile = db_pathfile
         self.con  = sqlite3.connect( self.db_pathfile )
         self.flog = flog
@@ -230,6 +250,9 @@ class SqliteUtil():
     # make a query on the available columns   #
     ###########################################
     def query_str(self, table=None, flog=None, sortindex=None ):
+
+        assert table is not None
+
         list_of_columns = self.table_structure_info( table=table )
 
         sort_column_str = None # used to set the column for sorting, if any
@@ -252,6 +275,9 @@ class SqliteUtil():
     # table info                              #
     ###########################################
     def table_structure_info( self, table=None ):
+
+        assert table is not None
+
         list_of_columns = []
         columns = self.select_rec( "PRAGMA table_info("+ table + ")" ) 
         for c in columns:

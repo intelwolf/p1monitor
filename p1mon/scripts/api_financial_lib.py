@@ -3,7 +3,7 @@ import apierror
 import apiutil
 import const
 import json
-import falcon
+import falcon # type: ignore
 import inspect
 
 from apiutil import list_filter_to_str, validate_timestamp_by_length

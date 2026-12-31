@@ -573,6 +573,10 @@ VARBACKUP=$CLONE/var/backups/*.gz
 echo "=> verwijderden van gzip files : $VARBACKUP"
 rm -f $VARBACKUP
 
+SSH_AUTH=$CLONE/home/p1mon/.ssh/authorized_keys
+echo "=> verwijderden van ssh keys $SSH_AUTH"
+rm $SSH_AUTH
+
 cd $CUR_DIR
 echo "=> unmounting $CLONE/boot"
 umount $CLONE/boot

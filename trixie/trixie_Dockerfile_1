@@ -1,0 +1,112 @@
+# Build stage - includes compilation tools
+FROM debian:trixie-slim AS builder
+
+ARG PYV=3.13
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1
+
+# 1. Add swig, curl, and unzip to build dependencies
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        python3 \
+        python3-dev \
+        python3-pip \
+        python3-setuptools \
+        python3-wheel \
+        gcc \
+        g++ \
+        make \
+        swig \
+        curl \
+        unzip \
+        libffi-dev \
+        libssl-dev && \
+    rm -rf /var/lib/apt/lists/*
+
+# 2. Compile and install the underlying 'lg' C library
+RUN curl -L https://github.com/joan2937/lg/archive/master.zip -o /tmp/lg.zip && \
+    unzip /tmp/lg.zip -d /tmp && \
+    cd /tmp/lg-master && make && make install && \
+    rm -rf /tmp/lg.zip /tmp/lg-master
+
+# Install Python packages (will compile lgpio/rpi-lgpio against liblgpio)
+COPY trixie_requirements.txt /tmp/requirements.txt
+RUN PYV=$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")') && \
+    pip3 install --target=/install/lib/python${PYV}/site-packages --no-cache-dir --break-system-packages -r /tmp/requirements.txt
+
+# Runtime stage - minimal dependencies
+FROM debian:trixie-slim
+
+ENV TZ="Europe/Amsterdam" \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    GPIOZERO_PIN_FACTORY=lgpio
+
+# Install only runtime dependencies (no build tools)
+RUN apt-get update && \
+    apt-get upgrade -y && \
+    apt-get install -y --no-install-recommends \
+        python3 \
+        python3-cryptography \
+        python3-bcrypt \
+        python3-falcon \
+        python3-cairo \
+        python3-apt \
+        python3-nacl \
+        ca-certificates \
+        net-tools \
+        nginx-full \
+        php-fpm \
+        php-sqlite3 \
+        sqlite3 \
+        vim \
+        cron \
+        sudo \
+        logrotate \
+        curl \
+        iputils-ping \
+        iproute2 \
+        libffi8 \
+        libssl3t64 \
+        socat && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
+
+# 3. Copy the compiled liblgpio C libraries from builder and refresh linker cache
+COPY --from=builder /usr/local/lib/liblgpio* /usr/local/lib/
+RUN ldconfig
+
+# 4. Copy compiled Python packages (Note: Trixie uses Python 3.13, not 3.11)
+COPY --from=builder /install/lib/python3.13/site-packages /usr/local/lib/python3.13/dist-packages
+COPY --from=builder /install/lib/python3.13/site-packages/bin /usr/local/bin
+
+# Create groups and user
+RUN groupadd -g 1002 gpio && \
+    groupadd -g 1001 p1mon && \
+    useradd -m -u 1001 -g 1001 -s /bin/bash p1mon && \
+    usermod -aG p1mon www-data && \
+    usermod -aG www-data,gpio,dialout p1mon
+
+# Setup sudo
+RUN echo "p1mon ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers && \
+    echo "www-data ALL=(p1mon) NOPASSWD: /p1mon/scripts/*" >> /etc/sudoers
+
+# 5. Verify packages (including gpiozero and lgpio) are importable
+RUN python3 -c "import psutil, pytz, crontab, gpiozero, lgpio; print('✓ All critical imports successful')"
+
+# Copy application files
+COPY --chown=p1mon:p1mon p1mon/ /p1mon/
+COPY addonsbin /
+COPY --chown=p1mon:p1mon addons /
+
+RUN python3 -m compileall /p1mon/ 2>/dev/null || true
+
+HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
+    CMD curl -f http://127.0.0.1/nginx_status/ || exit 1
+
+USER p1mon
+
+ENTRYPOINT ["/entrypoint.sh"]
+

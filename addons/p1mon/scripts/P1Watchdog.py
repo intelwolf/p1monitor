@@ -156,7 +156,8 @@ def MainProg():
             check_water_meter_run()
             ## P1MQTT run or stop
             checkMQTTRun()
-            ## P1MQTT run or stop
+            checkEnergyPricesRun()
+            ## P1MQTT import
             checkP1SqlImportRun()
             ## P1SolarSetup / Runtime P1SolarEdge different tasks
             #flog.setLevel( logging.DEBUG )
@@ -299,6 +300,17 @@ def MainProg():
                 start_msg="Weer informatie gestart.",
                 stop_msg="Weer informatie gereed.",
                 err_msg="Weer informatie gefaald.",
+                use_python_launcer=False
+            )
+
+            # MDNS update.
+            trigger_function( 
+                prg_name="/p1mon/scripts/P1mDNS", 
+                prg_parameters="--configure &",
+                db_config_index=230,
+                start_msg="mDNS configuratie gestart.",
+                stop_msg="mDNS configuratie gereed.",
+                err_msg="mDNS configuratie gefaald.",
                 use_python_launcer=False
             )
 
@@ -501,7 +513,7 @@ def set_ethernet( forced=False ):
 
 
 ##################################################
-# unsset wifi configuration                         #
+# unset wifi configuration                       #
 ##################################################
 def unset_wifi( forced=False ):
 
@@ -582,11 +594,11 @@ def socat():
 
 
 ###########################################################
-# general use trigger fuction to start other processes    #
+# general use trigger function to start other processes   #
 # TODO: refactor older functions to this general function #
 ###########################################################
 def trigger_function(
-    prg_name=None,
+    prg_name="",
     prg_parameters="",
     db_config_index=None,
     db_config_parameter_index=None, # use this if the parameter is set in the database
@@ -600,9 +612,20 @@ def trigger_function(
 
     #flog.setLevel( logger.logging.DEBUG )
 
+    needs_to_run_status = 0
+
     try:
-        _id, needs_to_run_status, _label = config_db.strget( int(db_config_index), flog )
-        
+
+        #raise ValueError('A very specific bad thing happened')
+    
+        _id, value, _label = config_db.strget( int(db_config_index), flog )
+
+        try:
+             needs_to_run_status = int(value)
+        except Exception as e:
+            flog.error( inspect.stack()[0][3] + ": " + prg_name + " " + str(prg_parameters) + " needs_to_run_status is not valid, gestopt." )
+            return
+
         if ignore_running_processes == False:
             pid_list, _process_list = listOfPidByName.listOfPidByName( prg_name )
         else:
@@ -640,10 +663,12 @@ def trigger_function(
                 flog.info(inspect.stack()[0][3] + " " + prg_name + " " + parameter_by_index + " " + prg_parameters + " " +stop_msg )
 
     except Exception as e:
-        flog.error( inspect.stack()[0][3] + " " + prg_name + " " + parameter_by_index + " " + prg_parameters + " " + err_msg + " onverwachte fout: " + str( e ) )
+        flog.error( inspect.stack()[0][3] + " " + prg_name  + str(prg_parameters) + " " + err_msg + " onverwachte fout: " + str( e ) )
         config_db.strset( '0', int(db_config_index), flog ) # reset run bit # fail save to stop
 
     #flog.setLevel( logger.logging.INFO )
+
+
 
 def check_and_set_samba_mode(forced=False ):
 
@@ -1388,6 +1413,52 @@ def P1SolarSetup(): #180ok
         config_db.strset(0, 144, flog) # fail save to stop
     
     #flog.setLevel( logging.INFO )
+
+
+
+
+########################################################
+# checks if the P1EnergyPrices script must run         #
+# or must be stopped                                   #
+########################################################
+def checkEnergyPricesRun(): 
+
+    #flog.setLevel( logger.logging.DEBUG )
+
+    try:
+        prg_name = "P1EnergyPrices"
+
+        _id, run_status, _label = config_db.strget( 233, flog ) # type: ignore
+        pid_list, _process_list = listOfPidByName.listOfPidByName( prg_name )
+        flog.debug( inspect.stack()[0][3] + ": P1EnergyPrices run status is = " + str( run_status ) + " aantal gevonden PID = " + str(len(pid_list) ) )
+
+        if int(run_status) == 1 and len( pid_list) == 0: # start process
+            flog.info( inspect.stack()[0][3] + ": " + prg_name + " wordt gestart." )
+
+            cmd = "/p1mon/scripts/" + prg_name + " --forced 2>&1 >/dev/null &" # 1.8.0 upgrade
+            process_lib.run_process( 
+                cms_str = cmd,
+                use_shell=True,
+                give_return_value=False,
+                flog=flog,
+                timeout=None # needed to set to None for a process that keep running.
+            )
+
+        #########################################################################
+        # fail save, the program self does also a check if it should be active. #
+        #########################################################################
+        if int( run_status ) == 0 and len( pid_list ) > 0: # stop process.
+            flog.info( inspect.stack()[0][3] + ": " + prg_name + " wordt gestopt." )
+            for pid in pid_list:
+                flog.info( inspect.stack()[0][3] + ": pid = " + str(pid) + " wordt gestopt.")
+                os.kill( pid, signal.SIGINT ) # do a nice stop
+
+    except Exception as e:
+        flog.error( inspect.stack()[0][3] + ": gefaald " + str(e) )
+
+    #flog.setLevel( logger.logging.INFO )
+
+
 
 ########################################################
 # checks if the MQTT script must run or must be        #

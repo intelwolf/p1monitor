@@ -156,7 +156,8 @@ def MainProg():
             check_water_meter_run()
             ## P1MQTT run or stop
             checkMQTTRun()
-            ## P1MQTT run or stop
+            checkEnergyPricesRun()
+            ## P1MQTT import
             checkP1SqlImportRun()
             ## P1SolarSetup / Runtime P1SolarEdge different tasks
             #flog.setLevel( logging.DEBUG )
@@ -1366,6 +1367,52 @@ def P1SolarSetup(): #180ok
         config_db.strset(0, 144, flog) # fail save to stop
     
     #flog.setLevel( logging.INFO )
+
+
+
+
+########################################################
+# checks if the P1EnergyPrices script must run         #
+# or must be stopped                                   #
+########################################################
+def checkEnergyPricesRun(): 
+
+    #flog.setLevel( logger.logging.DEBUG )
+
+    try:
+        prg_name = "P1EnergyPrices"
+
+        _id, run_status, _label = config_db.strget( 233, flog ) # type: ignore
+        pid_list, _process_list = listOfPidByName.listOfPidByName( prg_name )
+        flog.debug( inspect.stack()[0][3] + ": P1EnergyPrices run status is = " + str( run_status ) + " aantal gevonden PID = " + str(len(pid_list) ) )
+
+        if int(run_status) == 1 and len( pid_list) == 0: # start process
+            flog.info( inspect.stack()[0][3] + ": " + prg_name + " wordt gestart." )
+
+            cmd = "/p1mon/scripts/" + prg_name + " --forced 2>&1 >/dev/null &" # 1.8.0 upgrade
+            process_lib.run_process( 
+                cms_str = cmd,
+                use_shell=True,
+                give_return_value=False,
+                flog=flog,
+                timeout=None # needed to set to None for a process that keep running.
+            )
+
+        #########################################################################
+        # fail save, the program self does also a check if it should be active. #
+        #########################################################################
+        if int( run_status ) == 0 and len( pid_list ) > 0: # stop process.
+            flog.info( inspect.stack()[0][3] + ": " + prg_name + " wordt gestopt." )
+            for pid in pid_list:
+                flog.info( inspect.stack()[0][3] + ": pid = " + str(pid) + " wordt gestopt.")
+                os.kill( pid, signal.SIGINT ) # do a nice stop
+
+    except Exception as e:
+        flog.error( inspect.stack()[0][3] + ": gefaald " + str(e) )
+
+    #flog.setLevel( logger.logging.INFO )
+
+
 
 ########################################################
 # checks if the MQTT script must run or must be        #

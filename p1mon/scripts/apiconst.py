@@ -84,6 +84,12 @@ ROUTE_WEATHER_YEAR_HELP     = ROUTE_WEATHER_YEAR + '/help'
 ROUTE_WEATHER_CURRENT       = '/api/v1/weather'
 ROUTE_WEATHER_CURRENT_HELP  = ROUTE_WEATHER_CURRENT + '/help'
 
+ROUTE_ENERGY_15MIN          = '/api/v1/energytariff/15min'
+ROUTE_ENERGY_15MIN_HELP     = ROUTE_ENERGY_15MIN + '/help'
+
+ROUTE_ENERGY_HOUR           = '/api/v1/energytariff/hour'
+ROUTE_ENERGY_HOUR_HELP      = ROUTE_ENERGY_HOUR + '/help'
+
 BASE_INDOOR                         = 'indoor/temperature' # don't use in path in the code
 ROUTE_INDOOR_TEMPERATURE            = '/api/v1/indoor/temperature'
 ROUTE_INDOOR_TEMPERATURE_HELP       = ROUTE_INDOOR_TEMPERATURE + '/help'
@@ -341,6 +347,11 @@ JSON_API_PEAK_15_MIN_KW_TS  = 'PEAK_15_MIN_KW_TIMESTAMP'             # 15-minute
 JSON_API_PEAK_MONTH_KW      = 'PEAK_MONTH_KW'                        # Monthly peak kWh value (capacity rate) 1.6.0 P1 port telegram code
 JSON_API_PEAK_MONTH_KW_TS   = 'PEAK_MONTH_KW_TIMESTAMP'              # Monthly peak kWh value (capacity rate) timestamp 1.6.0 P1 port telegram code
 
+JSON_API_PRICE_KWH_TOTAL           = "PRICE_KWH_TOTAL"               # All-in price including VAT.
+JSON_API_PRICE_KWH_ENERGY_TAX      = "PRICE_KWH_ENERGY_TAX"          # Price of tax inc VAT
+JSON_API_PRICE_KWH_PROVIDER_CHARGE = "PRICE_KWH_PROVIDER_CHARGE"     # Cost of the provider including VAT
+JSON_API_PROVIDER_ID               = "PROVIDER_ID"                   # URL ID ot the energy provider.
+
 #JSON field explained.
 EXPL_TS_LCL                 = 'Time in format yyyy-mm-dd hh:mm:ss'
 EXPL_TS_LCL_UTC             = 'UTC timestamp'
@@ -505,6 +516,16 @@ EXPL_API_PEAK_15_MIN_KW     = '15-minute peak kWh value (capacity rate) 1.4.0 P1
 EXPL_API_PEAK_15_MIN_KW_TS  = '15-minute peak kWh value (capacity rate) timestamp 1.4.0 P1 port telegram code.'
 EXPL_API_PEAK_MONTH_KW      = 'Monthly peak kWh value (capacity rate) 1.6.0 P1 port telegram code.'
 EXPL_API_PEAK_MONTH_KW_TS   = 'Monthly peak kWh value (capacity rate) timestamp 1.6.0 P1 port telegram code.'
+
+#EXPL_API_PRICE_KWH                  = 'All-in price including average supplier mark-up.'
+#EXPL_API_PRICE_KWH_EXCL_MARKUP      = 'Price including tax and VAT, without supplier mark-up.'
+#EXPL_API_PRICE_KWH_MARKET_PRICE     = 'Basic market price excluding taxes.'
+#EXPL_API_PRICE_KWH_SUPPLIER_MARKUP  = 'Average purchase fee from active suppliers.'
+
+EXPL_API_PRICE_KWH_TOTAL           = "All-in price including VAT."
+EXPL_API_PRICE_KWH_ENERGY_TAX      = "Price of tax inc VAT"
+EXPL_API_PRICE_KWH_PROVIDER_CHARGE = "Cost of the provider including VAT"
+EXPL_API_PROVIDER_ID               = "URL ID ot the energy provider."
 
 #json types
 TYPE_JSON_STRING         = 'string'
@@ -1858,3 +1879,46 @@ HELP_ROUTE_POWER_PHASE_MINMAX_DAY_JSON = {
 
 
 
+
+# status data
+# SQL AS Reference
+# select TIMESTAMP,cast(strftime('%s', TIMESTAMP, 'utc' ) AS Integer),PRICE_KWH,PRICE_KWH_EXCL_MARKUP,PRICE_KWH_MARKET_PRICE,PRICE_KWH_SUPPLIER_MARKUP from prices_electric order by timestamp DESC
+HELP_ROUTE_ENERGY_HELP = {
+    "api_version"       : 1,
+    "api_status"        : API_STATUS_PRODUCTION,
+    "api_options"       : API_OPTION_LIMIT + ', ' + API_OPTION_SORT_TIMESTAMP + ', ' + API_OPTION_JSON  + ', ' + API_OPTION_STARTTIMESTAMP + ", " + API_OPTION_RANGE,
+    "api_description"   : "Dutch hourly or 15-minute interval electricity rates and upcoming energy prices that are ordered on timestamp. Data supplied by epexprijzen.nl",
+    "api_usage"         : "<ip>" + ROUTE_ENERGY_15MIN + '?' + " or <ip>" + ROUTE_ENERGY_HOUR + '?' + API_PARAMETER_LIMIT +'=10&' + API_PARAMETER_SORT + '=asc&' + API_PARAMETER_JSON_TYPE + '=object&' + API_PARAMETER_STARTTIMESTAMP + '=2026-10-24 11:26:55 or ' + API_PARAMETER_RANGETIMESTAMP + '=2026-10-24, <ip>' + ROUTE_ENERGY_15MIN + ', <ip>' + ROUTE_ENERGY_15MIN_HELP + ", "+ ROUTE_ENERGY_HOUR + ", "+ ROUTE_ENERGY_HOUR_HELP,
+    "fields": [
+         {
+           "name" : JSON_TS_LCL,
+           "description" : EXPL_TS_LCL,
+           "type": TYPE_JSON_STRING
+         },
+         { 
+           "name" : JSON_TS_LCL_UTC,
+           "description" : EXPL_TS_LCL_UTC,
+           "type": TYPE_JSON_INTEGER
+         },
+         { 
+           "name" : JSON_API_PRICE_KWH_TOTAL,
+           "description" : EXPL_API_PRICE_KWH_TOTAL,
+           "type": TYPE_JSON_NUMBER
+         },
+         {
+           "name" : JSON_API_PRICE_KWH_ENERGY_TAX,
+           "description" :EXPL_API_PRICE_KWH_ENERGY_TAX,
+           "type": TYPE_JSON_NUMBER
+         },
+         { 
+           "name" : JSON_API_PRICE_KWH_PROVIDER_CHARGE,
+           "description" : EXPL_API_PRICE_KWH_PROVIDER_CHARGE,
+           "type": TYPE_JSON_NUMBER
+         },
+         { 
+           "name" : JSON_API_PROVIDER_ID ,
+           "description" : EXPL_API_PROVIDER_ID ,
+           "type": TYPE_JSON_NUMBER
+         }
+    ]
+}

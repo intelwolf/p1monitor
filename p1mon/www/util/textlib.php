@@ -1270,10 +1270,10 @@ $arr = array (
     'La température moyenne de la pièce comme température de référence (0-99 degrés Celsius). On utilise des degrés-jours pondérés. Les degrés-jours sont multipliés par un facteur de pondération. D&apos;avril à septembre : 0,8 , de mars à octobre : 1,0 et de novembre à février : 1.1'
 ),
 /* 330 */ array(
-    'vandaag','today','aujourd&apos;hui'
+    "vandaag","today","maintenant"
 ),
 /* 331 */ array(
-    'gisteren','yesterday','d&apos;hier'
+    'gisteren','yesterday','veille'
 ),
 /* 332 */ array(
     'morgen','tomorrow','demain'
@@ -2204,9 +2204,7 @@ $arr = array (
     'nee','no','non'
 ),
 /* 608 */ array(
-    'laaste update dynamische tarieven',
-    'last update dynamic tariffs',
-    'dernière mise à jour tarifs dynamiques'
+    'laaste update dynamische tarieven', 'last update dynamic tariffs', 'dernière mise à jour tarifs dynamiques'
 ),
 /* 609 */ array(
     'zwak','weak','faible'
@@ -2748,8 +2746,111 @@ Pour la consommation : avec un prix du kWh négatif, le tarif rapporte de l'arge
      'verzenden p1 telegram','send p1 telegram',"envoyer télégramme P1"
 ),
 /* 777 */ array(
-    '','',''
+    'energieprijzen start','energy prices start',"les prix de l'énergie commencent"
 ),
+/* 778 */ array(
+     'laatste update energietarieven', 'last update energy rates', "dernière mise à jour sur les tarifs d'énergie"
+),
+/* 779 */ array(
+    'energietarieven', 'energy rates', "tarifs d'énergie"
+),
+/* 780 */ array(
+    "Sla de tariefgegevens van vandaag en morgen op in de database. Dit gebeurt onafhankelijk van of dat de UI is geactiveerd. De gegevens worden, indien beschikbaar, iedere 15 minuten opgeslagen. Ze blijven vervolgens 1096 dagen (3 jaar) bewaard.",
+    "Store today's and tomorrow's tariff data in the database. This is done independently of whether the UI is enabled. The data is stored every 15 minutes, where available, and retained for 1,096 days (3 years).", 
+    "Enregistrez les données tarifaires d’aujourd’hui et de demain dans la base de données. Cette opération est effectuée indépendamment de l’activation ou non de l’interface utilisateur (UI). Les données sont enregistrées toutes les 15 minutes, lorsqu’elles sont disponibles, et conservées pendant 1 096 jours (3 ans)."
+),
+/* 781 */ array(
+    "lokaal bestanden delen", "sharing files locally", "partage de fichiers en local"
+),
+/* 782 */ array(
+    'ontwikkeling', 'development', "développement"
+),
+/* 783 */ array(
+    'database wissen', 'delete database', "effacer la base de données"
+),
+/* 784 */ array(
+    'dropBox API configuratie', 'dropbox API configuration', "configuration de l'API Dropbox"
+),
+/* 785 */ array(
+    '1: DropBox authenticatie code opvragen.', '1: Request a Dropbox authentication code.', "1: Demander un code d'authentification Dropbox."
+),
+/* 786 */ array(
+    '2: Knip en plak de code van Dropbox hier en sla deze op.', 
+    '2: Copy and paste the code from Dropbox here and save it.', 
+    "2: Copiez et collez le code Dropbox ici et enregistrez-le."
+),
+/* 787 */ array(
+    "Laatste succesvolle authenticatie:", 'Last successful authentication:', "Dernière authentification réussie:"
+),
+/* 788 */ array(
+    'Dropbox gegevens delen', 'Sharing Dropbox data', "Partage de données Dropbox"
+),
+/* 789 */ array(
+    'succesvol op:', 'successful on:', "réussi dans:"
+),
+/* 790 */ array(
+    'data status', 'data status', "état des données"
+),
+/* 791 */ array(
+    "Historische fase informatie", 'Historical phase information', "Informations sur les phases historiques"
+),
+/* 792 */ array(
+    "Tarief informatie", "Tarriff information", "Informations sur les tarifss"
+),
+/* 793 */ array(
+    "Onderbreek database wissen", "Interrupt database deletion", "Suspendre la suppression de la base"
+),
+/* 794 */ array(
+    "database configuratie", "database configuration", "configuration de la base de données"
+),
+/* 795 */ array(
+    "UI configuratie", "UI configuration", "configuration de l'interface utilisateur"
+),
+/* 796 */ array(
+    "laagste prijs", "lowest price", "prix le plus bas"
+),
+/* 797 */ array(
+    "hoogste prijs", "highest price", "prix le plus élevé"
+),
+/* 798 */ array(
+    "laagste en hoogste prijzen", "lowest and highest prices", "prix les plus bas et les plus élevés"
+),
+/* 799 */ array(
+    "data nog niet beschikbaar", "data not yet available", "données non encore disponibles"
+),
+/* 800 */ array(
+    "data via epexprijzen.nl", "data via epexprijzen.nl", "Données via epexprijzen.nl"
+),
+/* 801 */ array(
+    "huidige prijs", "current price", "prix actuel"
+),
+/* 802 */ array(
+    "laagste prijs", "lowest price", "prix le plus bas"
+),
+/* 803 */ array(
+    "hoogste prijs", "highest price", "prix le plus élevé"
+),
+/* 804 */ array(
+    "gemiddelde prijs", "average price", "prix moyen"
+),
+/* 805 */ array(
+    "aanbieder", "provider", "fournisseur"
+),
+/* 806 */ array(
+    "selecteer de energie leverancier", "select the energy supplier", "choisir le fournisseur d'énergie"
+),
+/* 807 */ array(
+    "", "", ""
+),
+/* 808 */ array(
+    "", "", ""
+),
+
+
+
+
+
+
 
 );
 

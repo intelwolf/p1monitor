@@ -1,7 +1,6 @@
 # run manual with ./P1NginxConfig
 
 import argparse
-#import base64
 import const
 import calendar
 import datetime
@@ -14,6 +13,7 @@ import os
 import pwd
 import pathlib
 import sqldb
+import sqldb_pricing
 import signal
 import sqlite_lib
 import sys
@@ -45,14 +45,14 @@ def Main( argv ):
     my_pid = os.getpid()
 
     flog.info( "Start van programma met process id " + str(my_pid) )
-    flog.info( inspect.stack()[0][3] + ": wordt uitgevoerd als user -> " + pwd.getpwuid( os.getuid() ).pw_name )
+    flog.info( inspect.stack()[0][3] + ": wordt uitgevoerd als user -> " + pwd.getpwuid( os.getuid() ).pw_name ) # type: ignore
 
     parser = argparse.ArgumentParser(description='help informatie')
     parser = argparse.ArgumentParser(add_help=False) # suppress default UK help text
 
     parser.add_argument('-h', '--help', 
     action='help', default=argparse.SUPPRESS,
-    help='Dit programma probeert database bestanden te herstellen zover dat mogelijk is. Als database bestanden daadwerkelijke corrupt zijn dan kan de optie --forced worden gebruikt.')
+    help='Dit programma probeert database bestanden te herstellen zover dat mogelijk is. Als database bestanden daadwerkelijke corrupt zijn dan kan de optie --forceddatabase worden gebruikt.')
 
     parser.add_argument( '-d', '--diskdatafolder', 
     required=False,
@@ -172,6 +172,7 @@ def Main( argv ):
                 flog.warning( inspect.stack()[0][3] + ": gestopt omdat de P1-monitor nog actief is, er zijn " + str(len(list_off_pids)) + " process(en) actief.")
                 sys.exit(1)
 
+       
         # make a copy of the files that will nbe processed.
         all_recovery_copy( base_folder=base_folder )
 
@@ -205,7 +206,9 @@ def Main( argv ):
         export_create_database( base_folder=base_folder, db_file=const.FILE_DB_POWERPRODUCTION,      flog=flog )
         export_create_database( base_folder=base_folder, db_file=const.FILE_DB_WATERMETERV2,         flog=flog )
         export_create_database( base_folder=base_folder, db_file=const.FILE_DB_STATISTICS,           flog=flog )
-        
+        export_create_database( base_folder=base_folder, db_file=const.FILE_DB_ENERGY_PRICES,        flog=flog )
+
+
         flog.info( inspect.stack()[0][3] + ": importeren van SQL commando's naar nieuwe databases gestart.")
         import_sql( filepath=FULL_RECOVERY_FOLDER, flog=flog ) 
         flog.info( inspect.stack()[0][3] + ": importeren van SQL commando's naar nieuwe databases gereed.")
@@ -255,6 +258,9 @@ def count_records_in_db( db_pathfile=None ):
 # finance tables, normally not used              #
 ##################################################
 def watermeter_schema_fix( base_folder=None, flog=None ):
+
+    assert flog is not None
+    assert base_folder is not None
 
     watermeter_db = sqldb.WatermeterDBV2()
     watermeter_db_old = sqldb.WatermeterDBV2()
@@ -357,6 +363,8 @@ def watermeter_schema_fix( base_folder=None, flog=None ):
 ###############################################
 def remove_gas_data( base_folder=None ):
 
+        assert base_folder is not None
+
         history_list = ['update e_history_min set verbr_gas_2421 = 0', 'update e_history_uur set verbr_gas_2421 = 0,verbr_gas_x=0','update e_history_dag set verbr_gas_2421 = 0,verbr_gas_x=0','update e_history_maand set verbr_gas_2421 = 0,verbr_gas_x=0','update e_history_jaar set verbr_gas_2421 = 0,verbr_gas_x=0']
         finance_list = ['update e_financieel_dag set gelvr_gas = 0','update e_financieel_maand set gelvr_gas = 0','update e_financieel_jaar set gelvr_gas = 0']
 
@@ -398,6 +406,8 @@ def remove_gas_data( base_folder=None ):
 def import_sql( filepath=None, flog=None ):
     #print( "filepath = ",filepath  )
 
+    assert flog is not None
+
     subfolders = [ f.path for f in os.scandir(filepath) if f.is_dir() ]
     for folder in subfolders:
         db_file = folder + ".db"
@@ -433,17 +443,18 @@ def import_sql( filepath=None, flog=None ):
                 flog.warning(inspect.stack()[0][3]+": SQL fout op tabel '" + str(os.path.basename(sqlfile)).replace('.SQL','') + "' in database '" + os.path.basename(db_file) + "' -> " + str(e.args[0]))
 
 
-
 ################################################
 # create SQL statements en write them to files #
 ################################################
 def export_create_database( base_folder=None,  db_file=None, flog=None ):
 
-    db_pathfile = base_folder + os.path.basename( db_file )
+    assert flog is not None
+ 
+    db_pathfile = base_folder + os.path.basename( db_file ) # type: ignore
 
     # create a folder with the database name in the recovery folder to hold the exported 
     # SQL files. 
-    sqlfiles_folder_per_db = FULL_RECOVERY_FOLDER + "/" + os.path.splitext( os.path.basename( db_file ))[0]
+    sqlfiles_folder_per_db = FULL_RECOVERY_FOLDER + "/" + os.path.splitext( os.path.basename( db_file ))[0] # type: ignore
 
     #print ( sqlfiles_folder_per_db )
     filesystem_lib.create_folder( filepath=sqlfiles_folder_per_db , flog=flog )
@@ -463,26 +474,27 @@ def export_create_database( base_folder=None,  db_file=None, flog=None ):
             s2f = sqlite_lib.Sql2File()
             s2f.init( db_pathfile=db_pathfile, table=tab, filename=filepath, flog=flog )
             record_cnt = record_cnt + s2f.execute()
-            flog.info ( inspect.stack()[0][3]+ ": " + str( record_cnt) +" records van tabel " + tab + " uit database " + str(os.path.basename( db_file )) + " gelezen." )
+            flog.info ( inspect.stack()[0][3]+ ": " + str( record_cnt) +" records van tabel " + tab + " uit database " + str(os.path.basename( db_file )) + " gelezen." ) # type: ignore
             #print( sqlfiles_folder_per_db +".sql" )
         except Exception as e:
-            flog.error( inspect.stack()[0][3]+ ": export probleem met tabel " + tab  + " uit database " + str(os.path.basename( db_file )) + " -> " + str(e) )
+            flog.error( inspect.stack()[0][3]+ ": export probleem met tabel " + tab  + " uit database " + str(os.path.basename( db_file )) + " -> " + str(e) ) # type: ignore
 
 
 #################################################
 # just a collection function for easy use       #
 #################################################
 def clean_databases( base_folder = None ):
-    process_by_database( base_folder=base_folder, dbase=sqldb.financieelDb(),      db_file=const.FILE_DB_FINANCIEEL,           db_tab=const.DB_FINANCIEEL_DAG_TAB,  flog=flog )
-    process_by_database( base_folder=base_folder, dbase=sqldb.SqlDb1(),            db_file=const.FILE_DB_E_FILENAME,           db_tab=const.DB_SERIAL_TAB,          flog=flog )
-    process_by_database( base_folder=base_folder, dbase=sqldb.SqlDb2(),            db_file=const.FILE_DB_E_HISTORIE,           db_tab=const.DB_HISTORIE_MIN_TAB,    flog=flog )
-    process_by_database( base_folder=base_folder, dbase=sqldb.currentWeatherDB(),  db_file=const.FILE_DB_WEATHER,              db_tab=const.DB_WEATHER_TAB,         flog=flog, delete_mode=1 )
-    process_by_database( base_folder=base_folder, dbase=sqldb.historyWeatherDB(),  db_file=const.FILE_DB_WEATHER_HISTORIE,     db_tab=const.DB_WEATHER_UUR_TAB,     flog=flog )
-    process_by_database( base_folder=base_folder, dbase=sqldb.temperatureDB(),     db_file=const.FILE_DB_TEMPERATUUR_FILENAME, db_tab=const.DB_TEMPERATUUR_TAB,     flog=flog )
-    process_by_database( base_folder=base_folder, dbase=sqldb.PhaseDB(),           db_file=const.FILE_DB_PHASEINFORMATION,     db_tab=const.DB_FASE_REALTIME_TAB,   flog=flog )
-    process_by_database( base_folder=base_folder, dbase=sqldb.powerProductionDB(), db_file=const.FILE_DB_POWERPRODUCTION,      db_tab=const.DB_POWERPRODUCTION_TAB, flog=flog, mode=1)
-    process_by_database( base_folder=base_folder, dbase=sqldb.WatermeterDBV2(),    db_file=const.FILE_DB_WATERMETERV2,         db_tab=const.DB_WATERMETERV2_TAB,    flog=flog, mode=1)
-
+    process_by_database( base_folder=base_folder, dbase=sqldb_pricing.ElectricPricingDb(),  db_file=const.FILE_DB_ENERGY_PRICES,        db_tab=const.DB_ELECTRIC_PRICES_15MIN_TAB,  flog=flog )
+    process_by_database( base_folder=base_folder, dbase=sqldb.financieelDb(),               db_file=const.FILE_DB_FINANCIEEL,           db_tab=const.DB_FINANCIEEL_DAG_TAB,         flog=flog )
+    process_by_database( base_folder=base_folder, dbase=sqldb.SqlDb1(),                     db_file=const.FILE_DB_E_FILENAME,           db_tab=const.DB_SERIAL_TAB,                 flog=flog )
+    process_by_database( base_folder=base_folder, dbase=sqldb.SqlDb2(),                     db_file=const.FILE_DB_E_HISTORIE,           db_tab=const.DB_HISTORIE_MIN_TAB,           flog=flog )
+    process_by_database( base_folder=base_folder, dbase=sqldb.currentWeatherDB(),           db_file=const.FILE_DB_WEATHER,              db_tab=const.DB_WEATHER_TAB,                flog=flog, delete_mode=1 )
+    process_by_database( base_folder=base_folder, dbase=sqldb.historyWeatherDB(),           db_file=const.FILE_DB_WEATHER_HISTORIE,     db_tab=const.DB_WEATHER_UUR_TAB,            flog=flog )
+    process_by_database( base_folder=base_folder, dbase=sqldb.temperatureDB(),              db_file=const.FILE_DB_TEMPERATUUR_FILENAME, db_tab=const.DB_TEMPERATUUR_TAB,            flog=flog )
+    process_by_database( base_folder=base_folder, dbase=sqldb.PhaseDB(),                    db_file=const.FILE_DB_PHASEINFORMATION,     db_tab=const.DB_FASE_REALTIME_TAB,          flog=flog )
+    process_by_database( base_folder=base_folder, dbase=sqldb.powerProductionDB(),          db_file=const.FILE_DB_POWERPRODUCTION,      db_tab=const.DB_POWERPRODUCTION_TAB,        flog=flog, mode=1)
+    process_by_database( base_folder=base_folder, dbase=sqldb.WatermeterDBV2(),             db_file=const.FILE_DB_WATERMETERV2,         db_tab=const.DB_WATERMETERV2_TAB,           flog=flog, mode=1)
+    
 
 #################################################
 # function for cleaning and updating the        #
@@ -493,11 +505,14 @@ def clean_databases( base_folder = None ):
 #################################################
 def process_by_database( base_folder=None, dbase=None, db_file=None, db_tab=None, flog=None, mode=0, delete_mode=0 ):
 
-    filename = base_folder + os.path.basename( db_file )
+    filename = base_folder + os.path.basename( db_file ) # type: ignore
+
+    assert dbase is not None 
+    assert flog is not None
 
     flog.info( inspect.stack()[0][3] + ": database " + filename +  " controle gestart." )
 
-    if ( os.path.isfile(filename)):
+    if ( os.path.isfile(filename) ):
 
         try:
             make_recovery_copy( base_folder=base_folder, filepath=filename )
@@ -533,6 +548,9 @@ def process_by_database( base_folder=None, dbase=None, db_file=None, db_tab=None
 # mode is 1, means table uses epoch timestamp         #
 #######################################################
 def delete_with_timestamp(database=None, table=None, timestamp=OLDEST_TIMESTAMP_TABLES, mode=None ):
+
+    assert table is not None 
+    assert database is not None
 
     if mode == 1:
         t=datetime.datetime( 
@@ -574,6 +592,8 @@ def delete_with_timestamp(database=None, table=None, timestamp=OLDEST_TIMESTAMP_
 # folder, add a timestamp to the copy                 #
 #######################################################
 def make_recovery_copy( base_folder=None, filepath=None ):
+    assert base_folder is not None
+    assert filepath is not None
     try:
         filename = pathlib.PurePath( filepath ).name
         source = base_folder +  filename 
@@ -604,7 +624,7 @@ def all_recovery_copy( base_folder=None ):
 #######################################################
 def check_recovery_folder( filepath=const.DIR_RECOVERY ):
     filesystem_lib.create_folder( filepath=filepath, flog=flog )
-    filesystem_lib.set_file_permissions( filepath=filepath, permissions='777' ) #TODO rechten aanpassen naar wat nodig is
+    filesystem_lib.set_file_permissions( filepath=filepath, permissions='777' )
     filesystem_lib.set_file_owners( filepath=filepath, owner_group='p1mon:p1mon')
 
 ########################################################
@@ -615,9 +635,7 @@ def check_recovery_folder( filepath=const.DIR_RECOVERY ):
 # or return 0 if the time is wrong                     #
 ########################################################
 def check_for_valid_time():
-
     # return 0 # test
-
     timestamp = 0
     for file in glob.glob( const.DIR_SCRIPTS + "*.py" ):
         ftimestamp = int(os.path.getmtime(file))

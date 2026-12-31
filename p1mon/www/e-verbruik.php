@@ -133,8 +133,10 @@ function readJsonApiFinancial(){
 function createChartVerbruikGrafiek() {
     $("#vermogenMeterGrafiekVerbruik").highcharts({
     chart: {
+        backgroundColor:"#ffffff",
+        plotBackgroundColor:"#ffffff",
         type: "areaspline",
-        spacingLeft: 44
+        spacingLeft: 44,
     },
     legend: {
         enabled: false
@@ -219,25 +221,27 @@ function createChartVerbruikGrafiek() {
 function createDailytUseChart() {
     $("#dailyuse").highcharts({
         chart: {
+            backgroundColor:"#ffffff",
+            plotBackgroundColor:"#ffffff",
             type: "solidgauge",
             width: 330,
             height: 200,
-            margin: [-10, 0, 0, 0]
+            margin: [0, 0, 0, -26]
         },
         title: null,
         credits: {
             enabled: false
         },
         pane: {
+            innerSize: '60%',
             center: ["50%", "85%"],
             size: "150%",
             startAngle: -90,
             endAngle: 90,
             background: {
-                backgroundColor: "#F5F5F5",
-                innerRadius: "60%",
-                outerRadius: "100%",
-                shape: "arc"
+                backgroundColor: '#f4f0f0',
+                borderColor: '#6E797C',
+                borderWidth: 1
             }
         },
         tooltip: {
@@ -247,32 +251,37 @@ function createDailytUseChart() {
             max: currentKWhMaxValue,
             min: 0,
             stops: [
-                [0.1, "#55BF3B"], // green
-                [0.5, "#DDDF0D"], // yellow
-                [0.9, "#DF5353"] // red
+                [0.1, "#55BF3B"], 
+                [0.5, "#DDDF0D"], 
+                [0.9, "#DF5353"] 
             ],
-            lineWidth: 0,
-            minorTickInterval: null,
-            tickPixelInterval: 500,
-            tickAmount: 0,
-            tickWidth: 0,
+            minorTickPosition: 'inside',
+            minorTickLength: 30,
+            minorTickColor: '#6E797C',
+            minorTickInterval: 1, 
+            tickPosition: 'inside',
+            tickLength: 35,
+            tickColor: '#6E797C',
+            tickInterval: 5,
+            zIndex: 100,
+            offset: -5,
             title: {
-            y: 30,
-            text: "kWh",
-            style: {
-                color: "#6E797C",
-                fontWeight: "bold",
-                fontSize: "36px"
-            },
+                y:45,
+                text: "kWh",
+                style: {
+                    color: "#6E797C",
+                    fontWeight: "bold",
+                    fontSize: "24px"
+                },
         },
         labels: {
             format: '{value:.0f}',
             style: {
                 color: "#6E797C",
                 fontWeight: "bold",
-                fontSize: "28px"
+                fontSize: "24px"
             },
-            y: 30,
+            y: 25,
             x: 0,
             align: "center",
             distance: -35
@@ -303,7 +312,10 @@ function createDailytUseChart() {
 
 function creatCurrentUseChart() {
     $("#currentuse").highcharts({
+
     chart: {
+        backgroundColor:"#ffffff",
+        plotBackgroundColor:"#ffffff",
         type: "solidgauge",
         width: 600,
         height: 310,
@@ -314,15 +326,15 @@ function creatCurrentUseChart() {
         enabled: false
     },
     pane: {
+        innerSize: '60%',
         center: ["50%", "85%"],
-        size: "165%",
+        size: "150%",
         startAngle: -90,
         endAngle: 90,
         background: {
-            backgroundColor: "#F5F5F5",
-            innerRadius: "60%",
-            outerRadius: "100%",
-            shape: "arc"
+            backgroundColor: '#f4f0f0',
+            borderColor: '#6E797C',
+            borderWidth: 1
         }
     },
     tooltip: {
@@ -336,55 +348,57 @@ function creatCurrentUseChart() {
             [0.5, "#DDDF0D"], // yellow
             [0.9, "#DF5353"]  // red
         ],
-        lineWidth: 0,
-        minorTickInterval: null,
-        tickPixelInterval: 1000,
-        tickWidth: 0,
+        minorTickPosition: 'inside',
+        minorTickLength: 30,
+        minorTickColor: '#6E797C',
+        minorTickInterval: 100, 
+        tickPosition: 'inside',
+        tickLength: 60,
+        tickColor: '#6E797C',
+        tickInterval: 500,
+        zIndex: 100,
+        offset: -5,
         title: {
-            y: 50,
+            y: 70,
             text: wattText,
             style: {
                 color: "#6E797C",
                     fontWeight: "bold",
                     fontSize: "60px"
                 },
-            },
-            labels: {
+        },
+        labels: {
+            color: "#6E797C",
+            format: '{value:.0f}',
+            style: {
                 color: "#6E797C",
-                formatter: function () {
-                    return this.value 
-                },
-                style: {
-                    color: "#6E797C",
-                    fontWeight: "bold",
-                    fontSize: "26px"
-                },
-                y: 30,
-                x: 0,
-                align: "center",
-                distance: -50
+                fontWeight: "bold",
+                fontSize: "24px"
+            },
+            y: 0,
+            x: 0,
+            align: "center",
+        }
+    },
+    series: [{
+        animation: true,
+        dataLabels: {
+            useHTML: true,
+            format: "{point.y:0000f}",
+            borderColor: null,
+            padding: 4,
+            borderRadius: 5,
+            verticalAlign: "center",
+            y: 0,
+            color: "#6E797C",
+            style: {
+                fontWeight: "bold",
+                fontSize: "65px"
             }
         },
-        series: [{
-            animation: true,
-            dataLabels: {
-                useHTML: true,
-                format: "{point.y:0000f}",
-                borderColor: null,
-                //borderColor: '#384042',
-                padding: 4,
-                borderRadius: 5,
-                verticalAlign: "center",
-                y: 0,
-                color: "#6E797C",
-                style: {
-                    fontWeight: "bold",
-                    fontSize: "72px"
-                }
-            },
-            data: [{
-                y: parseFloat( currentWattage )
-            }]
+        data: [{
+            y: parseFloat( currentWattage )
+        }]
         }]
     });
 }
@@ -395,10 +409,11 @@ function DataLoop() {
         secs = -1
     }
 
+    readJsonApiSmartMeter();
+
     secs--;
     if( secs < 0 ) { 
         secs = 10; 
-        readJsonApiSmartMeter();
         readJsonApiFinancial();
         readJsonApiHistoryDay();
     }
@@ -419,6 +434,40 @@ $(function () {
     creatCurrentUseChart();
     createDailytUseChart();
     createChartVerbruikGrafiek();
+
+    var chart = $("#currentuse").highcharts(); 
+    chart.renderer.text( currentWattageMinValue.toString() ,90, 290, true)
+        .css({
+            fontWeight: 'bold',
+            color: '#6E797C',
+            fontSize: '32px'
+    })
+    .add();
+    chart.renderer.text( currentWattageMaxValue.toString() ,440, 290, true)
+        .css({
+            fontWeight: 'bold',
+            color: '#6E797C',
+            fontSize: '32px'
+    })
+    .add();
+
+    var chart = $("#dailyuse").highcharts(); 
+    chart.renderer.text( "0" ,25, 195, true)
+        .css({
+            fontWeight: 'bold',
+            color: '#6E797C',
+            fontSize: '32px'
+    })
+    .add();
+    chart.renderer.text( currentKWhMaxValue.toString() ,255, 195, true)
+        .css({
+            fontWeight: 'bold',
+            color: '#6E797C',
+            fontSize: '32px'
+    })
+    .add();
+
+
     $('#dailycost').removeClass('display-none');
     screenSaver( <?php echo config_read(79);?> ); // to enable screensaver for this screen.
     secs = 0;

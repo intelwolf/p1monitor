@@ -366,6 +366,12 @@ function readJsonApiStatus(){
                 case 139:
                     $('#ne11v').text(jsonarr[j][1]);
                     break;
+                case 140:
+                    $('#pr12v').text(jsonarr[j][1]);
+                    break;
+                case 141:
+                    $('#db26v').text(jsonarr[j][1]);
+                    break;
                 default:
                     break;
             }
@@ -419,6 +425,8 @@ function createChartCpuTemperature() {
     $('#cputemp').highcharts({
 
     chart: {
+        backgroundColor:"#ffffff",
+        plotBackgroundColor:"#ffffff",
         type: 'solidgauge',
         width: 300,
         height: 155,
@@ -427,17 +435,16 @@ function createChartCpuTemperature() {
     title: null,
     credits: { enabled: false },
     pane: {
-        center: ['50%', '85%'],
-        size: '150%',
+        innerSize: '60%',
+        center: ["50%", "85%"],
+        size: "150%",
         startAngle: -90,
         endAngle: 90,
         background: {
-             backgroundColor: '#F5F5F5',
-            innerRadius: '60%',
-            outerRadius: '100%',
-            shape: 'arc'
+            backgroundColor: '#f4f0f0',
+            borderColor: '#6E797C',
+            borderWidth: 1
         }
-       
     },
     tooltip: {
         enabled: false
@@ -446,24 +453,26 @@ function createChartCpuTemperature() {
         max: 100,
         min: 0,
         stops: [
-            [0.1, '#55BF3B'], // green
-            [0.7, '#DDDF0D'], // yellow
+            [0.1, '#2e0ee4'], // green
+            [0.4, '#0da0df'], // yellow
+            [0.6, '#2bd51f'],  // red
+            [0.7, '#d8a113'],  // red
             [0.8, '#DF5353']  // red
         ],
-        lineWidth: 0,
-        minorTickInterval: null,
-        tickPixelInterval: 400,
-        tickWidth: 0,
-        title: {
-            y: -70
-        },
+        minorTickPosition: 'inside',
+        minorTickLength: 20,
+        minorTickColor: '#6E797C',
+        minorTickInterval: 2.5,
+        tickPosition: 'inside',
+        tickLength: 35,
+        tickColor: '#6E797C',
+        tickInterval: 10,
+        zIndex: 100,
+        offset: -5,
         labels: {
-            style: {
-                fontWeight: 'bold',
-                fontSize: '13px'
-            },
-            y: 16
+            enabled: false
         }
+            
     },
     series: [{
         animation: true,
@@ -478,7 +487,7 @@ function createChartCpuTemperature() {
             color: "#6E797C",
             style: {
                 fontWeight: 'bold',
-                fontSize: '13px'
+                fontSize: '23px'
             }
         },
         data: [{
@@ -492,6 +501,8 @@ function createChartCpuLoad() {
     $('#cpuload').highcharts({
 
     chart: {
+        backgroundColor:"#ffffff",
+        plotBackgroundColor:"#ffffff",
         type: 'solidgauge',
         width: 300,
         height: 155,
@@ -500,43 +511,40 @@ function createChartCpuLoad() {
     title: null,
     credits: { enabled: false },
     pane: {
-        center: ['50%', '85%'],
-        size: '150%',
+        innerSize: '60%',
+        center: ["50%", "85%"],
+        size: "150%",
         startAngle: -90,
         endAngle: 90,
         background: {
-             backgroundColor: '#F5F5F5',
-            innerRadius: '60%',
-            outerRadius: '100%',
-            shape: 'arc'
+            backgroundColor: '#f4f0f0',
+            borderColor: '#6E797C',
+            borderWidth: 1
         }
-       
     },
     tooltip: {
         enabled: false
     },
     yAxis: {
-        
         max: 100,
         min: 0,
         stops: [
             [0.1, '#55BF3B'], // green
-            [0.5, '#DDDF0D'], // yellow
-            [0.9, '#DF5353']  // red
+            [0.7, '#DDDF0D'], // yellow
+            [0.8, '#DF5353']  // red
         ],
-        lineWidth: 0,
-        minorTickInterval: null,
-        tickPixelInterval: 400,
-        tickWidth: 0,
-        title: {
-            y: -70
-        },
+        minorTickPosition: 'inside',
+        minorTickLength: 20,
+        minorTickColor: '#6E797C',
+        minorTickInterval: 2.5,
+        tickPosition: 'inside',
+        tickLength: 35,
+        tickColor: '#6E797C',
+        tickInterval: 10,
+        zIndex: 100,
+        offset: -5,
         labels: {
-            style: {
-                fontWeight: 'bold',
-                fontSize: '13px'
-            },
-            y: 16
+            enabled: false
         }
     },
     series: [{
@@ -552,7 +560,7 @@ function createChartCpuLoad() {
             color: "#6E797C",
             style: {
                 fontWeight: 'bold',
-                fontSize: '13px'
+                fontSize: '23px'
             }
         },
         data: [{
@@ -566,6 +574,8 @@ function createChartRamdiskLoad() {
     $('#ramdiskload').highcharts({
 
     chart: {
+        backgroundColor:"#ffffff",
+        plotBackgroundColor:"#ffffff",
         type: 'solidgauge',
         width: 300,
         height: 155,
@@ -574,42 +584,40 @@ function createChartRamdiskLoad() {
     title: null,
     credits: { enabled: false },
     pane: {
-        center: ['50%', '85%'],
-        size: '150%',
+        innerSize: '60%',
+        center: ["50%", "85%"],
+        size: "150%",
         startAngle: -90,
         endAngle: 90,
         background: {
-             backgroundColor: '#F5F5F5',
-            innerRadius: '60%',
-            outerRadius: '100%',
-            shape: 'arc'
+            backgroundColor: '#f4f0f0',
+            borderColor: '#6E797C',
+            borderWidth: 1
         }
     },
     tooltip: {
         enabled: false
     },
     yAxis: {
-        
         max: 100,
         min: 0,
         stops: [
             [0.1, '#55BF3B'], // green
-            [0.5, '#DDDF0D'], // yellow
-            [0.9, '#DF5353']  // red
+            [0.7, '#DDDF0D'], // yellow
+            [0.8, '#DF5353']  // red
         ],
-        lineWidth: 0,
-        minorTickInterval: null,
-        tickPixelInterval: 400,
-        tickWidth: 0,
-        title: {
-            y: -70
-        },
+        minorTickPosition: 'inside',
+        minorTickLength: 20,
+        minorTickColor: '#6E797C',
+        minorTickInterval: 2.5,
+        tickPosition: 'inside',
+        tickLength: 35,
+        tickColor: '#6E797C',
+        tickInterval: 10,
+        zIndex: 100,
+        offset: -5,
         labels: {
-            style: {
-                fontWeight: 'bold',
-                fontSize: '13px'
-            },
-            y: 16
+            enabled: false
         }
     },
     series: [{
@@ -625,7 +633,7 @@ function createChartRamdiskLoad() {
             color: "#6E797C",
             style: {
                 fontWeight: 'bold',
-                fontSize: '13px'
+                fontSize: '23px'
             }
         },
         data: [{
@@ -639,6 +647,8 @@ function createChartRamLoad() {
     $('#ramload').highcharts({
 
     chart: {
+        backgroundColor:"#ffffff",
+        plotBackgroundColor:"#ffffff",
         type: 'solidgauge',
         width: 300,
         height: 155,
@@ -647,43 +657,40 @@ function createChartRamLoad() {
     title: null,
     credits: { enabled: false },
     pane: {
-        center: ['50%', '85%'],
-        size: '150%',
+        innerSize: '60%',
+        center: ["50%", "85%"],
+        size: "150%",
         startAngle: -90,
         endAngle: 90,
         background: {
-             backgroundColor: '#F5F5F5',
-            innerRadius: '60%',
-            outerRadius: '100%',
-            shape: 'arc'
+            backgroundColor: '#f4f0f0',
+            borderColor: '#6E797C',
+            borderWidth: 1
         }
-       
     },
     tooltip: {
         enabled: false
     },
     yAxis: {
-        
         max: 100,
         min: 0,
         stops: [
             [0.1, '#55BF3B'], // green
-            [0.90, '#DDDF0D'], // yellow
-            [0.97, '#DF5353']  // red
+            [0.7, '#DDDF0D'], // yellow
+            [0.8, '#DF5353']  // red
         ],
-        lineWidth: 0,
-        minorTickInterval: null,
-        tickPixelInterval: 400,
-        tickWidth: 0,
-        title: {
-            y: -70
-        },
+        minorTickPosition: 'inside',
+        minorTickLength: 20,
+        minorTickColor: '#6E797C',
+        minorTickInterval: 2.5,
+        tickPosition: 'inside',
+        tickLength: 35,
+        tickColor: '#6E797C',
+        tickInterval: 10,
+        zIndex: 100,
+        offset: -5,
         labels: {
-            style: {
-                fontWeight: 'bold',
-                fontSize: '13px'
-            },
-            y: 16
+            enabled: false
         }
     },
     series: [{
@@ -699,7 +706,7 @@ function createChartRamLoad() {
             color: "#6E797C",
             style: {
                 fontWeight: 'bold',
-                fontSize: '13px'
+                fontSize: '23px'
             }
         },
         data: [{
@@ -746,6 +753,70 @@ $(function () {
     createChartCpuTemperature();
     createChartRamdiskLoad();
     createChartRamLoad();
+
+    var chart = $('#cpuload').highcharts(); 
+    chart.renderer.text( "0" ,45, 148, true)
+        .css({
+            fontWeight: 'bold',
+            color: '#6E797C',
+            fontSize: '23px'
+    })
+    .add();
+    chart.renderer.text( "100" ,228, 148, true)
+        .css({
+            fontWeight: 'bold',
+            color: '#6E797C',
+            fontSize: '23px'
+    })
+    .add();
+
+    var chart = $('#cputemp').highcharts(); 
+    chart.renderer.text( "0" ,45, 148, true)
+        .css({
+            fontWeight: 'bold',
+            color: '#6E797C',
+            fontSize: '23px'
+    })
+    .add();
+    chart.renderer.text( "100" ,228, 148, true)
+        .css({
+            fontWeight: 'bold',
+            color: '#6E797C',
+            fontSize: '23px'
+    })
+    .add();
+
+    var chart = $('#ramdiskload').highcharts(); 
+    chart.renderer.text( "0" ,45, 148, true)
+        .css({
+            fontWeight: 'bold',
+            color: '#6E797C',
+            fontSize: '23px'
+    })
+    .add();
+    chart.renderer.text( "100" ,228, 148, true)
+        .css({
+            fontWeight: 'bold',
+            color: '#6E797C',
+            fontSize: '23px'
+    })
+    .add();
+
+    var chart = $('#ramload').highcharts(); 
+    chart.renderer.text( "0" ,45, 148, true)
+        .css({
+            fontWeight: 'bold',
+            color: '#6E797C',
+            fontSize: '23px'
+    })
+    .add();
+    chart.renderer.text( "100" ,228, 148, true)
+        .css({
+            fontWeight: 'bold',
+            color: '#6E797C',
+            fontSize: '23px'
+    })
+    .add();
 
     screenSaver( <?php echo config_read(79);?> ); // to enable screensaver for this screen.
     DataLoop();
@@ -823,6 +894,9 @@ $(function () {
                     <div id="dynamicsPricing">
                         <div class="text-9"><?php echo strIdx( 608 );?>:</div><div id="db25v" class="text-9"></div><br>
                     </div>
+                    <div id="TODO">
+                        <div class="text-9"><?php echo strIdx( 778 );?>:</div><div id="db26v" class="text-9"></div><br>
+                    </div>
                  </div>
                  <br>
                  <div class="frame-2-top">
@@ -840,6 +914,7 @@ $(function () {
                     <div class="text-9"><?php echo strIdx( 583 );?>:</div><div id="pr9v" class="text-9"></div><br>
                     <div class="text-9"><?php echo strIdx( 584 );?>:</div><div id="pr10v" class="text-9"></div><br>
                     <div class="text-9"><?php echo strIdx( 585 );?>:</div><div id="pr11v" class="text-9"></div><br>
+                    <div class="text-9"><?php echo strIdx( 777 );?>:</div><div id="pr12v" class="text-9"></div><br>
                  </div>
                  <br>
                      <div class="frame-2-top">

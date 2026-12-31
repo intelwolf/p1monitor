@@ -359,6 +359,35 @@ def read_api_key( db , flog=None ):
 
 
 ########################################################
+# read the API V2 credit balance and store it in       #
+# config item 910 for the web page. Never raises, the  #
+# balance is information only.                         #
+########################################################
+def save_credits( api, config_db, flog ):
+    try:
+        data = api.get_credits()
+
+        credits = { 'updated': datetime.datetime.now().strftime( '%Y-%m-%d %H:%M:%S' ) }
+        for key in ( 'allocated', 'consumed', 'remaining', 'overage' ):
+            credits[key] = int( data.get( key ) or 0 )
+        credits['overageEnabled'] = bool( data.get( 'overageEnabled' ) )
+        # only keep characters that are expected, the value ends up in a SQL statement.
+        for key in ( 'tier', 'cycleStart', 'cycleEnd', 'projectedDepletionDate' ):
+            credits[key] = ''.join( c for c in str( data.get( key ) or '' ) if c.isalnum() or c in '-_:.+ ' )
+
+        config_db.strset( json.dumps( credits ), 910, flog )
+
+        depletion = credits['projectedDepletionDate'][:10]
+        if credits['remaining'] <= 0:
+            flog.warning( inspect.stack()[0][3] + ": de SolarEdge API credits zijn op." )
+        elif depletion and depletion < credits['cycleEnd'][:10]:
+            flog.warning( inspect.stack()[0][3] + ": SolarEdge API credits zijn naar verwachting op " + depletion +\
+                " op, voor het einde van de cyclus. Resterend: " + str( credits['remaining'] ) )
+    except Exception as e:
+        flog.warning( inspect.stack()[0][3] + ": SolarEdge credit saldo kon niet worden gelezen -> " + str( e ) )
+
+
+########################################################
 # decrypt any config item that the web page encrypted  #
 # the same way as the API key. Empty when not set.     #
 ########################################################

@@ -1102,6 +1102,9 @@ def Main( argv ):
             solaredge_shared_lib.clean_db_by_retention(db=power_production_solar_db, flog=flog, site_list=list_of_sites )
             flog.info( inspect.stack()[0][3] + ": verouderde data is verwijderd." )
             #flog.setLevel( logger.logging.INFO )
+
+            # after the poll, so the balance includes the credits it used.
+            solaredge_shared_lib.save_credits( api, config_db, flog )
         #sys.exit()
 
         if time_out_in_seconds < LOOP_TIMEOUT_IN_SEC: # the timeout is initial set to zero (0) and now set to the normal loop time.

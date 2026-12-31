@@ -1,25 +1,23 @@
 ####################################################################
 # shared lib for crypto functions                                  #
-# todo replaces crypto3.py in the future                           #
 ####################################################################
 
 import base64
 import string
 import inspect
 import system_info_lib
-#import os
 
-from nacl.signing import SigningKey
-from nacl.signing import VerifyKey
-from nacl.encoding import Base64Encoder
+from nacl.signing import SigningKey # type: ignore
+from nacl.signing import VerifyKey # type: ignore
+from nacl.encoding import Base64Encoder # type: ignore
 
-from cryptography.hazmat.primitives import hashes
-from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
-from cryptography.hazmat.backends import default_backend
-from cryptography.fernet import Fernet
+from cryptography.hazmat.primitives import hashes # type: ignore
+from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC # type: ignore
+from cryptography.hazmat.backends import default_backend # type: ignore
+from cryptography.fernet import Fernet # type: ignore
 
-from Crypto.Cipher import AES
-from Crypto.Hash import SHA256
+from Crypto.Cipher import AES # type: ignore
+from Crypto.Hash import SHA256 # type: ignore
 
 MAGIC_SEED = 'ab64e67aac269d'
 AES_MODE    = AES.MODE_CBC
@@ -47,6 +45,10 @@ class DigitalSignature():
     # returns siging and verify key.                      #
     #######################################################
     def create_key_pairs( self ):
+
+        assert self.verify_key is not None
+        assert self.signing_key is not None
+
         self.__create_key_pairs()
 
         str_signing_key_b64 = self.signing_key.encode(encoder=Base64Encoder).decode("utf-8")
@@ -190,6 +192,8 @@ class P1monCrypto():
     ###################################################
     def set_symmetric_key( self, seed=MAGIC_SEED ):
 
+        assert self.flog is not None
+
         result = system_info_lib.get_cpu_info() # get cpu specific id to generate crypto key
         hash_in = str( seed ) + str(result['Serial']) + str( seed )
 
@@ -202,6 +206,7 @@ class P1monCrypto():
             backend=backend
         )
         self.symmetric_key = base64.urlsafe_b64encode( kdf.derive( hash_in.encode()) )
+        
         self.flog.debug( inspect.stack()[0][3] + ": symmetric key = " + str( self.symmetric_key )  )
 
 
@@ -209,6 +214,11 @@ class P1monCrypto():
     # encrypt binary file                   #
     #########################################
     def encrypt_file( self, source_pathfile=None, destination_pathfile=None ):
+
+        assert source_pathfile is not None
+        assert destination_pathfile is not None
+        assert self.flog is not None
+
         try:
 
             fernet = Fernet( self.symmetric_key )
@@ -229,6 +239,11 @@ class P1monCrypto():
     # encrypt binary file                   #
     #########################################
     def decrypt_file( self, source_pathfile=None, destination_pathfile=None ):
+
+        assert source_pathfile is not None
+        assert destination_pathfile is not None
+        assert self.flog is not None
+
         try:
 
             fernet = Fernet( self.symmetric_key )
