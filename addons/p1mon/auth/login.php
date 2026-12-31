@@ -36,11 +36,12 @@ if ( $_SERVER['REQUEST_METHOD'] === 'POST' ) {
     if ( auth_password_ok( $c, $user, $password ) ) {
         $expires = time() + (int) $c['lifetime'];
         auth_set_cookie( auth_token( $c, $expires ), $expires );
+        auth_log( $c, 'GELUKT', $user, 'loginpagina' );
         header( 'Location: ' . $next, true, 303 );
         exit;
     }
     $failed = true;
-    error_log( 'p1mon web login mislukt vanaf ' . ( $_SERVER['REMOTE_ADDR'] ?? '?' ) );
+    auth_log( $c, 'MISLUKT', $user, 'loginpagina' );
 }
 ?>
 <!doctype html>

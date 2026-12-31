@@ -14,6 +14,8 @@ import bcrypt
 RUN_DIR    = '/run/p1mon-auth'
 HTTP_CONF  = '/etc/nginx/conf.d/p1mon-auth.conf'
 SERVER_DIR = '/etc/nginx/p1mon-auth'
+LOG_DIR    = '/var/log/p1monitor'
+LOG_FILE   = LOG_DIR + '/web-login.log'
 PHP_SOCKET = '/run/php/php8.4-fpm.sock'
 MIN_LENGTH = 12 # korter mag, maar geeft een waarschuwing.
 MAX_LENGTH = 72 # bcrypt gebruikt niet meer bytes.
@@ -80,6 +82,18 @@ def write(path, text, mode, group=None):
     os.chmod(path, mode)
 
 
+def create_log():
+    # de map is ook de logmap van P1Monitor zelf (p1mon:p1mon 775), PHP (www-data) zit in groep p1mon.
+    if not os.path.isdir(LOG_DIR):
+        os.makedirs(LOG_DIR)
+        shutil.chown(LOG_DIR, user='p1mon', group='p1mon')
+        os.chmod(LOG_DIR, 0o775)
+    with open(LOG_FILE, 'a'): # bestaande regels blijven staan.
+        pass
+    shutil.chown(LOG_FILE, user='www-data', group='p1mon') # p1mon schrijft bij logrotate.
+    os.chmod(LOG_FILE, 0o660)
+
+
 def main():
     password = os.environ.get('WEB_AUTH_PASSWORD', '')
     if not password:
@@ -113,7 +127,10 @@ def main():
         'secret'  : secrets.token_hex(32), # nieuw bij elke start, oude sessies vervallen.
         'lifetime': hours * 3600,
         'prefix'  : prefix,
+        'timezone': os.environ.get('TZ') or 'Europe/Amsterdam',
+        'log'     : LOG_FILE,
     }
+    create_log()
     os.makedirs(RUN_DIR, exist_ok=True)
     shutil.chown(RUN_DIR, group='www-data')
     os.chmod(RUN_DIR, 0o750)

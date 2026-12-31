@@ -69,7 +69,7 @@ echo "Restore file privileges"
 sudo chmod g+w /p1mon/mnt/ramdisk /p1mon/data
 
 # Optional web authentication, stop when it cannot be set up so nothing is exposed unprotected.
-sudo --preserve-env=WEB_AUTH_USER,WEB_AUTH_PASSWORD,WEB_AUTH_SESSION_HOURS,PROXYPATH python3 /p1mon/auth/setup_auth.py || exit 1
+sudo --preserve-env=WEB_AUTH_USER,WEB_AUTH_PASSWORD,WEB_AUTH_SESSION_HOURS,PROXYPATH,TZ python3 /p1mon/auth/setup_auth.py || exit 1
 unset WEB_AUTH_PASSWORD
 
 echo "Starting cron"
