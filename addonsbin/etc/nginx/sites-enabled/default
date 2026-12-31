@@ -33,6 +33,9 @@ server {
 
 	server_name _;
 
+	# optionele webauthenticatie, gevuld door /p1mon/auth/setup_auth.py
+	include /etc/nginx/p1mon-auth/*.conf;
+
         location ^~ /PROXY_PATH_REPLACE/ {
                 rewrite ^/PROXY_PATH_REPLACE(.*)$ $1 last;
         }
@@ -43,6 +46,7 @@ server {
 		try_files $uri $uri/ =404;
 	}
         location /nginx_status {
+		auth_request off; # healthcheck, alleen localhost
  		stub_status;
  		allow 127.0.0.1;	#only allow requests from localhost
  		allow ::1;		#only allow requests from loopback
